@@ -21,6 +21,7 @@
       <a href="/presupuestos/" class="px-4 py-2 rounded-full text-sm text-zinc-400">📄 Presupuestos</a>
       <a href="/ventas/" class="px-4 py-2 rounded-full text-sm bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/30 font-bold">💰 Ventas</a>
       <a href="/caja/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold">📒 CAJA</a>
+      <a href="/fiados/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold">📒 Cta. Cte.</a>
     </div>
   </div>
   <div class="flex gap-2">
@@ -28,21 +29,21 @@
     <button onclick="abrirModalProducto()" class="bg-[#facc15] text-black font-bold px-5 py-2.5 rounded-full text-sm">+ Nuevo Producto</button>
   </div>
 </nav>
-<div class="max-w-[1600px] mx-auto p-4 md:p-6">
-  <div class="bg-[#151515] border border-[#262626] rounded-[16px] p-4 md:p-5">
+<div class="max-w- mx-auto p-4 md:p-6">
+  <div class="bg-[#151515] border border-[#262626] rounded- p-4 md:p-5">
     <div class="flex items-center justify-between mb-3">
-      <h2 class="text-sm text-zinc-400">📦 Catálogo - <span id="result-count">0</span> productos | <span id="result-count2">0</span> filtrados <span id="badge-cat" class="ml-2 bg-[#1a1a1a] border border-[#333] px-2 py-0.5 rounded-full text-[10px]">TODOS</span></h2>
+      <h2 class="text-sm text-zinc-400">📦 Catálogo - <span id="result-count">0</span> productos | <span id="result-count2">0</span> filtrados <span id="badge-cat" class="ml-2 bg-[#1a1a1a] border border-[#333] px-2 py-0.5 rounded-full text-">TODOS</span></h2>
       <div class="flex gap-2">
-        <button onclick="toggleAllProductos(true)" class="bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-3 py-1 text-[11px]">Abrir todo</button>
-        <button onclick="toggleAllProductos(false)" class="bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-3 py-1 text-[11px]">Cerrar todo</button>
+        <button onclick="toggleAllProductos(true)" class="bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-3 py-1 text-">Abrir todo</button>
+        <button onclick="toggleAllProductos(false)" class="bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-3 py-1 text-">Cerrar todo</button>
       </div>
     </div>
-    <div class="bg-[#facc15] rounded-[12px] p-3 mb-4 flex gap-2 items-center border-2 border-black">
+    <div class="bg-[#facc15] rounded- p-3 mb-4 flex gap-2 items-center border-2 border-black">
       <span class="text-xl">📷</span>
       <input id="barcode_scanner" class="flex-1 bg-black text-[#facc15] font-mono font-black text-sm rounded-full px-4 py-2 outline-none placeholder:text-zinc-600" placeholder="ESCANEA CODIGO DE BARRAS AQUÍ - LECTOR SIEMPRE ACTIVO" autofocus>
-      <span id="lector-status" class="bg-black text-[#facc15] text-[11px] font-black px-3 py-1.5 rounded-full">LECTOR ACTIVO</span>
+      <span id="lector-status" class="bg-black text-[#facc15] text- font-black px-3 py-1.5 rounded-full">LECTOR ACTIVO</span>
     </div>
-    <div id="scan-result" class="hidden mb-4 bg-[#0f0f0f] border-2 border-[#facc15] rounded-[12px] p-4">
+    <div id="scan-result" class="hidden mb-4 bg-[#0f0f0f] border-2 border-[#facc15] rounded- p-4">
       <div class="flex justify-between items-center mb-2">
         <span class="text-xs font-black tracking-widest text-[#facc15]">PRODUCTO ESCANEADO</span>
         <button onclick="document.getElementById('scan-result').classList.add('hidden')" class="text-xs bg-[#1e1e1e] px-3 py-1 rounded-full">✕ Cerrar</button>
@@ -82,7 +83,6 @@ async function cargarTodos(){
   try{
     let res = await fetch(`/api/buscar_productos/?q=&cat=TODOS`);
     let data = await res.json();
-    // A-Z por nombre desde el front también por seguridad
     data = data.sort((a,b)=> a.nombre.localeCompare(b.nombre, 'es', {sensitivity:'base'}));
     todosProductos = data;
     document.getElementById('result-count').textContent = data.length;
@@ -105,7 +105,6 @@ function filtrarInstantaneo(){
              (p.barcode||'').toLowerCase().includes(q);
     });
   }
-  // A-Z
   filtrados = filtrados.sort((a,b)=> a.nombre.localeCompare(b.nombre, 'es', {sensitivity:'base'}));
   document.getElementById('result-count2').textContent = filtrados.length;
   document.getElementById('badge-cat').textContent = catActual;
@@ -114,7 +113,7 @@ function filtrarInstantaneo(){
 function renderAcordeones(data){
   let cont = document.getElementById('acordeones');
   if(!data.length){
-    cont.innerHTML = `<div class="text-center py-16 bg-[#151515] border border-[#262626] rounded-[16px]"><div class="text-sm text-zinc-400">No se encontró "${document.getElementById('busc').value}"</div></div>`;
+    cont.innerHTML = `<div class="text-center py-16 bg-[#151515] border border-[#262626] rounded-"><div class="text-sm text-zinc-400">No se encontró "${document.getElementById('busc').value}"</div></div>`;
     return;
   }
   const grupos = {};
@@ -124,7 +123,6 @@ function renderAcordeones(data){
     grupos[cat].push(p);
   });
   const catsOrdenadas = Object.keys(grupos).sort((a,b)=> a.localeCompare(b, 'es', {sensitivity:'base'}));
-  // Guardar que acordeones estaban abiertos para no cerrarlos al filtrar
   const abiertos = new Set();
   document.querySelectorAll('[id^=body-]').forEach(b=>{
     if(!b.classList.contains('hidden')) abiertos.add(b.id);
@@ -134,37 +132,37 @@ function renderAcordeones(data){
     const prods = grupos[cat].sort((a,b)=> a.nombre.localeCompare(b.nombre, 'es', {sensitivity:'base'}));
     const catId = cat.replace(/[^A-Z0-9]/g,'_');
     const div = document.createElement('div');
-    div.className='bg-[#151515] border border-[#262626] rounded-[16px] overflow-hidden w-full';
+    div.className='bg-[#151515] border border-[#262626] rounded- overflow-hidden w-full';
     div.innerHTML=`
       <div class="w-full flex flex-col md:flex-row md:items-center justify-between gap-2 p-4 hover:bg-[#1c1c1c] transition">
         <button onclick="toggleCat('${catId}')" class="flex items-center gap-4 text-left flex-1">
-          <div class="w-11 h-11 rounded-full bg-[#facc15]/15 text-[#facc15] flex items-center justify-center font-black text-[14px]">${prods.length}</div>
+          <div class="w-11 h-11 rounded-full bg-[#facc15]/15 text-[#facc15] flex items-center justify-center font-black text-">${prods.length}</div>
           <div>
-            <div class="font-black text-[13px] uppercase tracking-wide">${cat} - ${prods.length} PRODUCTOS • A-Z</div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">Click para desplegar • Ordenado A-Z por nombre</div>
+            <div class="font-black text- uppercase tracking-wide">${cat} - ${prods.length} PRODUCTOS • A-Z</div>
+            <div class="text- text-zinc-500 mt-0.5">Click para desplegar • Ordenado A-Z por nombre</div>
           </div>
           <span id="arrow-${catId}" class="text-zinc-500 ml-4">▼</span>
         </button>
         <div class="flex items-center gap-2 flex-wrap md:justify-end">
           <div class="flex items-center gap-1 bg-[#0f0f0f] border border-[#333] rounded-full px-2 py-1">
-            <input id="pct-${catId}" type="number" placeholder="%" class="bg-transparent w-[50px] text-center text-xs outline-none placeholder:text-zinc-600">
+            <input id="pct-${catId}" type="number" placeholder="%" class="bg-transparent w- text-center text-xs outline-none placeholder:text-zinc-600">
             <span class="text-xs text-zinc-500">%</span>
-            <button onclick="aplicarSubaCategoria('${cat}', '${catId}')" class="bg-[#facc15] text-black font-bold px-3 py-1 rounded-full text-[11px] hover:bg-yellow-300">Aplicar suba a ${cat}</button>
+            <button onclick="aplicarSubaCategoria('${cat}', '${catId}')" class="bg-[#facc15] text-black font-bold px-3 py-1 rounded-full text- hover:bg-yellow-300">Aplicar suba a ${cat}</button>
           </div>
-          <button onclick="guardarCambiosCategoria('${catId}')" class="bg-[#22c55e]/20 border border-[#22c55e]/30 text-[#4ade80] font-bold px-4 py-1.5 rounded-full text-[11px] hover:bg-[#22c55e]/30">💾 Guardar cambios</button>
+          <button onclick="guardarCambiosCategoria('${catId}')" class="bg-[#22c55e]/20 border border-[#22c55e]/30 text-[#4ade80] font-bold px-4 py-1.5 rounded-full text- hover:bg-[#22c55e]/30">💾 Guardar cambios</button>
         </div>
       </div>
       <div id="body-${catId}" class="hidden border-t border-[#262626]">
-        <div id="status-${catId}" class="hidden bg-[#facc15]/10 border-b border-[#facc15]/20 text-[11px] text-[#facc15] px-4 py-2"></div>
-        <div class="max-h-[700px] overflow-auto">
-          <table class="w-full text-[12px]">
-            <thead class="sticky top-0 bg-[#1e1e1e] text-[10px] text-zinc-500 uppercase z-10">
+        <div id="status-${catId}" class="hidden bg-[#facc15]/10 border-b border-[#facc15]/20 text- text-[#facc15] px-4 py-2"></div>
+        <div class="max-h- overflow-auto">
+          <table class="w-full text-">
+            <thead class="sticky top-0 bg-[#1e1e1e] text- text-zinc-500 uppercase z-10">
               <tr>
-                <th class="text-left p-3 w-[120px]">Código</th>
+                <th class="text-left p-3 w-">Código</th>
                 <th class="text-left p-3">Producto</th>
-                <th class="text-center p-3 w-[170px]">Stock</th>
-                <th class="text-right p-3 w-[180px]">Precio</th>
-                <th class="p-3 w-[160px] text-right">Acción</th>
+                <th class="text-center p-3 w-">Stock</th>
+                <th class="text-right p-3 w-">Precio</th>
+                <th class="p-3 w- text-right">Acción</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#1e1e1e]">
@@ -172,33 +170,33 @@ function renderAcordeones(data){
                 let fechaTxt = formatearFechaISO(p.fecha_ultimo_cambio_precio);
                 return `
                 <tr class="hover:bg-[#1e1e1e]/50">
-                  <td class="p-3 text-zinc-500 font-mono text-[11px]">${p.codigo} ${p.barcode?`<div class="text-[9px] text-[#facc15]">${p.barcode}</div>`:''}</td>
-                  <td class="p-3 text-zinc-300"><div class="max-w-[600px] truncate" title="${p.nombre}">${p.nombre}</div><div class="text-[10px] text-zinc-500">${p.categoria}</div></td>
+                  <td class="p-3 text-zinc-500 font-mono text-">${p.codigo} ${p.barcode?`<div class="text- text-[#facc15]">${p.barcode}</div>`:''}</td>
+                  <td class="p-3 text-zinc-300"><div class="max-w- truncate" title="${p.nombre}">${p.nombre}</div><div class="text- text-zinc-500">${p.categoria}</div></td>
                   <td class="p-2">
                     <div class="flex items-center justify-center gap-1">
                       <button onclick="cambiarStockProducto(${p.id}, -1)" class="w-7 h-7 rounded-full bg-[#222] border border-[#333] text-white hover:bg-[#333] font-bold flex items-center justify-center">−</button>
-                      <input id="stock-${p.id}" type="number" value="${p.stock}" onchange="guardarStockDirecto(${p.id})" class="stock-input-prod bg-[#0f0f0f] border border-[#333] rounded-lg px-1 py-1.5 w-[60px] text-center outline-none focus:border-[#facc15] font-bold ${p.stock==0?'text-red-400':p.stock<=3?'text-yellow-400':'text-green-400'}">
+                      <input id="stock-${p.id}" type="number" value="${p.stock}" onchange="guardarStockDirecto(${p.id})" class="stock-input-prod bg-[#0f0f0f] border border-[#333] rounded-lg px-1 py-1.5 w- text-center outline-none focus:border-[#facc15] font-bold ${p.stock==0?'text-red-400':p.stock<=3?'text-yellow-400':'text-green-400'}">
                       <button onclick="cambiarStockProducto(${p.id}, 1)" class="w-7 h-7 rounded-full bg-[#222] border border-[#333] text-white hover:bg-[#333] font-bold flex items-center justify-center">+</button>
                     </div>
                   </td>
                   <td class="p-3 text-right">
                     <div class="flex items-center justify-end gap-1">
-                      <span class="text-[10px] text-zinc-500 hidden md:block">$</span>
+                      <span class="text- text-zinc-500 hidden md:block">$</span>
                       <input id="precio-${p.id}" type="text" value="${p.precio}" 
                         onkeydown="if(event.key==='Enter'){ guardarPrecioDirecto(${p.id}); this.blur(); }" 
                         onblur="guardarPrecioDirecto(${p.id})"
-                        class="precio-input bg-[#0f0f0f] border border-[#333] rounded-lg px-2 py-1.5 w-[115px] text-right outline-none focus:border-[#facc15] font-bold text-[#facc15] text-[12px]">
+                        class="precio-input bg-[#0f0f0f] border border-[#333] rounded-lg px-2 py-1.5 w- text-right outline-none focus:border-[#facc15] font-bold text-[#facc15] text-">
                     </div>
                     <div class="flex flex-col items-end">
-                      <div id="precio-status-${p.id}" class="text-[9px] text-green-400 hidden mt-0.5">✓ guardado</div>
-                      ${fechaTxt ? `<div id="fecha-${p.id}" class="text-[9px] text-zinc-500 mt-1">${fechaTxt}</div>` : `<div id="fecha-${p.id}" class="text-[9px] text-zinc-600 mt-1">sin cambios aún</div>`}
+                      <div id="precio-status-${p.id}" class="text- text-green-400 hidden mt-0.5">✓ guardado</div>
+                      ${fechaTxt ? `<div id="fecha-${p.id}" class="text- text-zinc-500 mt-1">${fechaTxt}</div>` : `<div id="fecha-${p.id}" class="text- text-zinc-600 mt-1">sin cambios aún</div>`}
                     </div>
                   </td>
                   <td class="p-3 text-right">
                     <div class="flex gap-1 justify-end">
-                      <button onclick='editarProducto(${JSON.stringify(p).replace(/'/g,"&#39;")})' class="bg-[#1e1e1e] border border-[#333] text-white text-[11px] px-3 py-1.5 rounded-full hover:bg-[#2a2a2a]">✏ Editar</button>
-                      <button onclick="mostrarDetalleEscaneado('${p.codigo}')" class="bg-white text-black text-[11px] font-bold px-3 py-1.5 rounded-full">👁</button>
-                      <button onclick="eliminarProductoDefinitivo(${p.id}, '${p.codigo}')" class="bg-[#1a1a1a] border border-[#ef4444]/30 text-[#ef4444] text-[11px] px-2 py-1.5 rounded-full">🗑</button>
+                      <button onclick='editarProducto(${JSON.stringify(p).replace(/'/g,"&#39;")})' class="bg-[#1e1e1e] border border-[#333] text-white text- px-3 py-1.5 rounded-full hover:bg-[#2a2a2a]">✏ Editar</button>
+                      <button onclick="mostrarDetalleEscaneado('${p.codigo}')" class="bg-white text-black text- font-bold px-3 py-1.5 rounded-full">👁</button>
+                      <button onclick="eliminarProductoDefinitivo(${p.id}, '${p.codigo}')" class="bg-[#1a1a1a] border border-[#ef4444]/30 text-[#ef4444] text- px-2 py-1.5 rounded-full">🗑</button>
                     </div>
                   </td>
                 </tr>
@@ -210,7 +208,6 @@ function renderAcordeones(data){
     `;
     cont.appendChild(div);
   });
-  // Restaurar los que estaban abiertos
   abiertos.forEach(idAbierto=>{
     let b = document.getElementById(idAbierto);
     if(b){ b.classList.remove('hidden'); let arrowId = idAbierto.replace('body-','arrow-'); let a = document.getElementById(arrowId); if(a) a.textContent='▲'; }
@@ -287,7 +284,7 @@ function guardarPrecioDirecto(id){
   fetch('/api/actualizar_precio/',{
     method:'POST',
     headers:{'Content-Type':'application/json','X-CSRFToken': getCSRF()},
-    body:JSON.stringify({producto_id: id, precio: nuevo})
+    body: JSON.stringify({producto_id: id, precio: nuevo})
   }).then(r=>r.json()).then(d=>{
     if(d.ok){
       if(prod) prod.precio=d.precio;
@@ -295,7 +292,6 @@ function guardarPrecioDirecto(id){
       inp.style.borderColor='#22c55e';
       if(status){ status.classList.remove('hidden'); setTimeout(()=>status.classList.add('hidden'), 2000); }
       setTimeout(()=>inp.style.borderColor='#333',1000);
-      // actualizar fecha local sin cerrar acordeon
       if(prod){
         prod.fecha_ultimo_cambio_precio = new Date().toISOString();
         const fechaEl = document.getElementById(`fecha-${id}`);
@@ -318,7 +314,7 @@ function mostrarDetalleEscaneado(codigo){
   inner.innerHTML = `
     <div class="flex gap-4">
       <div class="flex-1">
-        <div class="text-[11px] text-zinc-500 font-mono">${p.codigo} ${p.barcode ? '• 📷 '+p.barcode : ''}</div>
+        <div class="text- text-zinc-500 font-mono">${p.codigo} ${p.barcode ? '• 📷 '+p.barcode : ''}</div>
         <div class="text-lg font-bold text-white mt-1">${p.nombre}</div>
         <div class="text-sm text-zinc-400 mt-1">${p.categoria||''} ${p.fecha_ultimo_cambio_precio ? '• '+formatearFechaISO(p.fecha_ultimo_cambio_precio) : ''}</div>
         <div class="flex gap-2 mt-3">
@@ -437,12 +433,12 @@ async function aplicarSubaCategoria(categoria, catId){
     let data = await res.json();
     if(data.ok){
       status.textContent = `✅ ${data.actualizados} productos actualizados +${pct}%`;
-      status.className = 'bg-green-500/20 border-b border-green-500/30 text-[11px] text-green-400 px-4 py-2';
+      status.className = 'bg-green-500/20 border-b border-green-500/30 text- text-green-400 px-4 py-2';
       setTimeout(()=>{ status.classList.add('hidden'); }, 3000);
       cargarTodos();
     } else {
       status.textContent = 'Error: '+(data.error||'');
-      status.className = 'bg-red-500/20 border-b border-red-500/30 text-[11px] text-red-400 px-4 py-2';
+      status.className = 'bg-red-500/20 border-b border-red-500/30 text- text-red-400 px-4 py-2';
     }
   } catch(e){
     status.textContent = 'Error de red: '+e.message;
@@ -453,7 +449,7 @@ async function guardarCambiosCategoria(catId){
   const body = document.getElementById('body-'+catId);
   status.classList.remove('hidden');
   status.textContent = `💾 Guardando cambios de esta categoría...`;
-  status.className = 'bg-[#facc15]/10 border-b border-[#facc15]/20 text-[11px] text-[#facc15] px-4 py-2';
+  status.className = 'bg-[#facc15]/10 border-b border-[#facc15]/20 text- text-[#facc15] px-4 py-2';
   const inputsPrecio = body.querySelectorAll("input[id^='precio-']");
   const inputsStock = body.querySelectorAll("input[id^='stock-']");
   let cambios = 0;
@@ -498,13 +494,12 @@ async function guardarCambiosCategoria(catId){
   }
   if(errores===0){
     status.textContent = `✅ ${cambios} cambios guardados en Postgres.`;
-    status.className = 'bg-[#22c55e]/20 border-b border-[#22c55e]/30 text-[11px] text-[#4ade80] px-4 py-2';
+    status.className = 'bg-[#22c55e]/20 border-b border-[#22c55e]/30 text- text-[#4ade80] px-4 py-2';
   } else {
     status.textContent = `⚠ ${cambios} guardados, ${errores} con error.`;
-    status.className = 'bg-red-500/20 border-b border-red-500/30 text-[11px] text-red-400 px-4 py-2';
+    status.className = 'bg-red-500/20 border-b border-red-500/30 text- text-red-400 px-4 py-2';
   }
   setTimeout(()=>{ status.classList.add('hidden'); }, 5000);
-  // No recargamos todo para no cerrar el acordeon
 }
 document.getElementById('busc').addEventListener('input', ()=>{ setTimeout(filtrarInstantaneo, 100); });
 document.querySelectorAll('.cat-btn').forEach(btn=>{ btn.addEventListener('click', ()=>{ document.querySelectorAll('.cat-btn').forEach(b=>{ b.className='cat-btn bg-[#1e1e1e] border border-[#2a2a2a] text-zinc-400 hover:text-white px-4 py-1.5 rounded-full text-xs uppercase'; }); btn.className='cat-btn active bg-[#facc15] text-black font-bold px-4 py-1.5 rounded-full text-xs'; catActual = btn.dataset.cat; filtrarInstantaneo(); }); });
@@ -512,14 +507,14 @@ document.getElementById('barcode_scanner').addEventListener('keydown', (e)=>{ if
 cargarTodos();
 </script>
 <div id="modalProducto" class="fixed inset-0 z-[100] bg-black/80 backdrop-blur hidden items-center justify-center p-4">
-  <div class="bg-[#151515] border border-[#262626] rounded-[16px] w-full max-w-lg p-6 max-h-[90vh] overflow-auto">
+  <div class="bg-[#151515] border border-[#262626] rounded- w-full max-w-lg p-6 max-h- overflow-auto">
     <div class="flex justify-between items-center mb-5"><h3 class="font-black text-lg">Producto</h3><button onclick="cerrarModalProducto()" class="w-8 h-8 rounded-full bg-[#1e1e1e]">✕</button></div>
     <input type="hidden" id="p_id">
-    <div class="grid grid-cols-2 gap-3"><div><label class="text-[11px] text-zinc-500 font-bold">CÓDIGO *</label><input id="p_codigo" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none focus:border-[#facc15]"></div><div><label class="text-[11px] text-zinc-500 font-bold">STOCK</label><input id="p_stock" type="number" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div></div>
-    <div class="mt-3 bg-[#facc15]/10 border border-[#facc15]/20 rounded-[12px] p-3"><label class="text-[11px] text-[#facc15] font-black">📷 CÓDIGO DE BARRAS</label><input id="p_barcode" class="flex-1 w-full bg-black border border-[#facc15]/30 rounded-full px-4 py-3 text-sm font-mono font-bold text-[#facc15] mt-1 outline-none" placeholder="7790..."></div>
-    <div class="mt-3"><label class="text-[11px] text-zinc-500 font-bold">NOMBRE *</label><input id="p_nombre" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div>
-    <div class="grid grid-cols-2 gap-3 mt-3"><div><label class="text-[11px] text-zinc-500 font-bold">CATEGORÍA</label><input id="p_categoria" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div><div><label class="text-[11px] text-zinc-500 font-bold">PRECIO</label><input id="p_precio" type="number" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div></div>
-    <div class="mt-3"><label class="text-[11px] text-zinc-500 font-bold">COMPATIBILIDAD</label><input id="p_compat" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="text- text-zinc-500 font-bold">CÓDIGO *</label><input id="p_codigo" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none focus:border-[#facc15]"></div><div><label class="text- text-zinc-500 font-bold">STOCK</label><input id="p_stock" type="number" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div></div>
+    <div class="mt-3 bg-[#facc15]/10 border border-[#facc15]/20 rounded- p-3"><label class="text- text-[#facc15] font-black">📷 CÓDIGO DE BARRAS</label><input id="p_barcode" class="flex-1 w-full bg-black border border-[#facc15]/30 rounded-full px-4 py-3 text-sm font-mono font-bold text-[#facc15] mt-1 outline-none" placeholder="7790..."></div>
+    <div class="mt-3"><label class="text- text-zinc-500 font-bold">NOMBRE *</label><input id="p_nombre" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div>
+    <div class="grid grid-cols-2 gap-3 mt-3"><div><label class="text- text-zinc-500 font-bold">CATEGORÍA</label><input id="p_categoria" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div><div><label class="text- text-zinc-500 font-bold">PRECIO</label><input id="p_precio" type="number" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div></div>
+    <div class="mt-3"><label class="text- text-zinc-500 font-bold">COMPATIBILIDAD</label><input id="p_compat" class="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm mt-1 outline-none"></div>
     <div class="flex gap-2 mt-6"><button onclick="cerrarModalProducto()" class="flex-1 bg-[#1e1e1e] text-white font-bold py-3 rounded-full text-sm">Cancelar</button><button onclick="guardarProducto()" class="flex-1 bg-[#facc15] text-black font-black py-3 rounded-full text-sm">💾 Guardar</button></div>
   </div>
 </div>

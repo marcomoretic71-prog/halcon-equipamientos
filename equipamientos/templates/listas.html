@@ -17,13 +17,14 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,sans-serif}
   <div class="flex items-center gap-3">
     <img src="/static/logo_halcon_circular.png" style="width:62px;height:62px;border-radius:50%;border:2px solid #ff8c00;object-fit:cover">
     <div style="line-height:1"><b style="font-size:20px;letter-spacing:1px;color:#e0e0e0">HALCÓN</b><br><span style="font-size:13px;color:#ff8c00;font-weight:700;letter-spacing:1px">EQUIPAMIENTOS</span></div>
-    <div class="flex bg-[#1a1a1a] rounded-full p-1 gap-1 items-center ml-6 overflow-x-auto max-w-[75vw] scrollbar-none">
+    <div class="flex bg-[#1a1a1a] rounded-full p-1 gap-1 items-center ml-6 overflow-x-auto max-w- scrollbar-none">
       <a href="/" class="px-4 py-2 rounded-full text-sm text-zinc-400 hover:text-white whitespace-nowrap">🏠 Inicio</a>
       <a href="/productos/" class="px-4 py-2 rounded-full text-sm text-zinc-400 hover:text-white whitespace-nowrap">📦 Productos</a>
       <a href="/listas/" class="px-4 py-2 rounded-full text-sm bg-[#facc15] text-black font-bold whitespace-nowrap">💲 Listas</a>
       <a href="/presupuestos/" class="px-4 py-2 rounded-full text-sm text-zinc-400 hover:text-white whitespace-nowrap">📄 Presupuestos</a>
       <a href="/ventas/" class="px-4 py-2 rounded-full text-sm bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/30 font-bold whitespace-nowrap">💰 Ventas</a>
       <a href="/caja/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold whitespace-nowrap">📒 CAJA</a>
+      <a href="/fiados/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold whitespace-nowrap">📒 Cta. Cte.</a>
     </div>
   </div>
   <div class="flex gap-2">
@@ -31,10 +32,10 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,sans-serif}
     <a href="/presupuestos/" class="bg-[#facc15] text-black font-bold px-4 py-2 rounded-full text-sm">+ Nuevo Presupuesto</a>
   </div>
 </nav>
-<div class="max-w-[1600px] mx-auto p-4 md:p-6">
+<div class="max-w- mx-auto p-4 md:p-6">
   <div class="flex flex-col md:flex-row justify-between gap-4 mb-6">
     <div class="flex items-center gap-3 flex-wrap">
-      <h1 class="text-[22px] font-extrabold tracking-tight">Listas de Precios <span class="ml-2 text-[11px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">SOLO LECTURA - NO PISA PRECIO BASE</span></h1>
+      <h1 class="text- font-extrabold tracking-tight">Listas de Precios <span class="ml-2 text- bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">SOLO LECTURA - NO PISA PRECIO BASE</span></h1>
       <button onclick="abrirImportModal()" class="bg-[#facc15] text-black font-bold px-5 py-2 rounded-full text-sm hover:bg-yellow-300">📥 Importar Excel</button>
       <button onclick="crearListaNueva()" class="bg-[#1e1e1e] border border-[#2a2a2a] text-white font-bold px-4 py-2 rounded-full text-sm hover:bg-[#2a2a2a]">＋ Nueva Lista</button>
     </div>
@@ -44,50 +45,50 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,sans-serif}
       <button onclick="toggleAll(false)" class="bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-4 py-2 text-sm">Cerrar todo</button>
     </div>
   </div>
-  <div class="bg-[#facc15]/10 border border-[#facc15]/20 rounded-[12px] p-3 mb-6 text-[11px] text-[#facc15]">
+  <div class="bg-[#facc15]/10 border border-[#facc15]/20 rounded- p-3 mb-6 text- text-[#facc15]">
     <b>🔒 MODO BLINDADO:</b> Esta vista es solo informativa. Importar un Excel crea productos nuevos o los agrega a la lista, pero <b>NUNCA pisa el precio base</b> que cargaste en Productos. El precio de venta solo se cambia en Productos.
   </div>
   <div class="flex flex-col gap-4">
   {% for lista in listas %}
-    <div class="bg-[#151515] border border-[#262626] rounded-[16px] overflow-hidden w-full" data-nombre="{{ lista.nombre|lower }}">
+    <div class="bg-[#151515] border border-[#262626] rounded- overflow-hidden w-full" data-nombre="{{ lista.nombre|lower }}">
       <button onclick="toggleLista('{{ lista.id }}')" class="w-full flex items-center justify-between p-4 hover:bg-[#1c1c1c] transition text-left">
         <div class="flex items-center gap-4">
-          <div class="w-11 h-11 rounded-full bg-[#facc15]/15 text-[#facc15] flex items-center justify-center font-black text-[14px]">{{ lista.items.count }}</div>
+          <div class="w-11 h-11 rounded-full bg-[#facc15]/15 text-[#facc15] flex items-center justify-center font-black text-">{{ lista.items.count }}</div>
           <div>
-            <div class="font-black text-[13px] uppercase tracking-wide">{{ lista.nombre }} - {{ lista.items.count }} PRODUCTOS</div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">Click para desplegar • Solo lectura • No modifica precio base</div>
+            <div class="font-black text- uppercase tracking-wide">{{ lista.nombre }} - {{ lista.items.count }} PRODUCTOS</div>
+            <div class="text- text-zinc-500 mt-0.5">Click para desplegar • Solo lectura • No modifica precio base</div>
           </div>
         </div>
         <div class="flex items-center gap-3">
-          <button onclick="event.stopPropagation(); editarLista('{{ lista.id }}', '{{ lista.nombre|escapejs }}')" class="bg-[#facc15] text-black font-bold px-3 py-1.5 rounded-full text-xs hover:bg-yellow-300">✏️ Editar</button>
-          <span class="text-[11px] text-zinc-500 hidden md:block">SOLO LECTURA</span>
+          <button onclick="event.stopPropagation(); editarLista('{{ lista.id }}', '{{ lista.nombre|escapejs }}')" class="bg-[#facc15] text-black font-bold px-3 py-1.5 rounded-full text-xs hover:bg-yellow-300">✏ Editar</button>
+          <span class="text- text-zinc-500 hidden md:block">SOLO LECTURA</span>
           <span id="arrow-{{ lista.id }}" class="text-zinc-500">▼</span>
         </div>
       </button>
       <div id="body-{{ lista.id }}" class="hidden border-t border-[#262626]">
         <div class="bg-[#1a1a1a] p-3 flex items-center gap-2 border-b border-[#262626] flex-wrap">
-          <span class="text-[11px] text-zinc-400">Esta lista es informativa. El precio de proveedor no pisa el precio base de Productos.</span>
+          <span class="text- text-zinc-400">Esta lista es informativa. El precio de proveedor no pisa el precio base de Productos.</span>
           <div class="ml-auto flex gap-2">
             <button onclick="exportarLista('{{ lista.id }}')" class="bg-[#222] border border-[#333] text-zinc-300 px-3 py-1.5 rounded-full text-xs">⬇ Exportar</button>
           </div>
-          <span id="status-{{ lista.id }}" class="text-[11px] text-zinc-500 ml-2"></span>
+          <span id="status-{{ lista.id }}" class="text- text-zinc-500 ml-2"></span>
         </div>
-        <div class="max-h-[650px] overflow-auto">
-          <table class="w-full text-[12px]">
-            <thead class="sticky top-0 bg-[#1e1e1e] text-[10px] text-zinc-500 uppercase z-10">
+        <div class="max-h- overflow-auto">
+          <table class="w-full text-">
+            <thead class="sticky top-0 bg-[#1e1e1e] text- text-zinc-500 uppercase z-10">
               <tr>
-                <th class="text-left p-3 w-[110px]">Código</th>
+                <th class="text-left p-3 w-">Código</th>
                 <th class="text-left p-3">Producto</th>
-                <th class="text-center p-3 w-[100px]">Stock Base</th>
-                <th class="text-right p-3 w-[140px]">Precio Proveedor (lista)</th>
-                <th class="text-right p-3 w-[140px]">Precio Base (venta)</th>
+                <th class="text-center p-3 w-">Stock Base</th>
+                <th class="text-right p-3 w-">Precio Proveedor (lista)</th>
+                <th class="text-right p-3 w-">Precio Base (venta)</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#1e1e1e]">
             {% for item in lista.items.all %}
               <tr class="hover:bg-[#1e1e1e]/50 prod-row" data-codigo="{{ item.producto.codigo|lower }}" data-nombre="{{ item.producto.nombre|lower }}">
-                <td class="p-3 text-zinc-500 font-mono text-[11px]">{{ item.producto.codigo }}</td>
-                <td class="p-3 text-zinc-300"><div class="max-w-[700px] truncate" title="{{ item.producto.nombre }}">{{ item.producto.nombre }}</div></td>
+                <td class="p-3 text-zinc-500 font-mono text-">{{ item.producto.codigo }}</td>
+                <td class="p-3 text-zinc-300"><div class="max-w- truncate" title="{{ item.producto.nombre }}">{{ item.producto.nombre }}</div></td>
                 <td class="p-3 text-center font-bold {% if item.producto.stock == 0 %}text-red-400{% elif item.producto.stock <= 3 %}text-yellow-400{% else %}text-green-400{% endif %}">{{ item.producto.stock }}</td>
                 <td class="p-3 text-right text-zinc-400">${{ item.precio }}</td>
                 <td class="p-3 text-right font-bold text-[#facc15]">${{ item.producto.precio }}</td>
@@ -101,37 +102,36 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,sans-serif}
   {% endfor %}
   </div>
 </div>
-<!-- MODAL IMPORT - BLINDADO -->
 <div id="modalImport" class="fixed inset-0 z-[100] hidden bg-black/70 backdrop-blur flex items-center justify-center p-4">
-  <div class="bg-[#151515] border border-[#262626] rounded-[20px] w-full max-w-[650px] p-6">
+  <div class="bg-[#151515] border border-[#262626] rounded- w-full max-w- p-6">
     <div class="flex justify-between items-center mb-4">
-      <h3 class="font-black text-[18px]">📥 Importar Lista - MODO BLINDADO</h3>
+      <h3 class="font-black text-">📥 Importar Lista - MODO BLINDADO</h3>
       <button onclick="cerrarImportModal()" class="w-8 h-8 rounded-full bg-[#222]">✕</button>
     </div>
-    <div class="bg-green-500/10 border border-green-500/20 rounded-[12px] p-3 mb-4 text-[11px] text-green-400">
+    <div class="bg-green-500/10 border border-green-500/20 rounded- p-3 mb-4 text- text-green-400">
       ✅ <b>Blindado:</b> Si el código ya existe, NO pisa el precio base ni el stock. Solo agrega el producto a esta lista con el precio del proveedor para consulta.
     </div>
-    <label class="block mb-2 text-[12px] text-zinc-400">Nombre de la lista</label>
+    <label class="block mb-2 text- text-zinc-400">Nombre de la lista</label>
     <input id="nombreListaInput" type="text" placeholder="Ej: PROVEEDOR BRASIL - OCTUBRE 2025" class="w-full bg-[#0f0f0f] border border-[#333] rounded-full px-4 py-2.5 text-sm mb-4 outline-none focus:border-yellow-400">
-    <label class="block mb-2 text-[12px] text-zinc-400">¿A qué lista importar?</label>
+    <label class="block mb-2 text- text-zinc-400">¿A qué lista importar?</label>
     <select id="listaDestino" class="w-full bg-[#0f0f0f] border border-[#333] rounded-full px-4 py-2.5 text-sm mb-4">
       <option value="nueva">＋ Crear lista nueva con ese nombre</option>
       {% for lista in listas %}
       <option value="{{ lista.id }}">{{ lista.nombre }} - {{ lista.items.count }} productos</option>
       {% endfor %}
     </select>
-    <div id="dropZone" class="border-2 border-dashed border-[#333] rounded-[16px] p-8 text-center hover:border-[#facc15] hover:bg-[#1a1a1a] cursor-pointer transition">
+    <div id="dropZone" class="border-2 border-dashed border-[#333] rounded- p-8 text-center hover:border-[#facc15] hover:bg-[#1a1a1a] cursor-pointer transition">
       <div class="text-3xl mb-2">📄</div>
       <div class="text-sm font-bold">Arrastrá tu Excel/CSV acá o clickeá</div>
-      <div class="text-[11px] text-zinc-500 mt-1">.xlsx, .xls, .csv</div>
+      <div class="text- text-zinc-500 mt-1">.xlsx, .xls, .csv</div>
       <input id="fileExcel" type="file" accept=".xlsx,.xls,.csv" class="hidden">
     </div>
     <div id="previewArea" class="hidden mt-4">
       <div class="flex justify-between items-center mb-2">
         <span class="text-sm font-bold">Vista previa (<span id="previewCount">0</span> productos)</span>
-        <span id="previewStatus" class="text-[11px] text-zinc-500"></span>
+        <span id="previewStatus" class="text- text-zinc-500"></span>
       </div>
-      <div class="bg-[#0f0f0f] rounded-[12px] max-h-[220px] overflow-auto p-2 text-[11px] font-mono" id="previewTable"></div>
+      <div class="bg-[#0f0f0f] rounded- max-h- overflow-auto p-2 text- font-mono" id="previewTable"></div>
       <div class="flex gap-2 mt-4">
         <button onclick="cerrarImportModal()" class="flex-1 bg-[#222] border border-[#333] py-3 rounded-full text-sm">Cancelar</button>
         <button id="btnConfirmar" onclick="confirmarImport()" class="flex-1 bg-[#facc15] text-black font-black py-3 rounded-full text-sm">✅ Confirmar e Importar (blindado)</button>
@@ -139,29 +139,28 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,sans-serif}
     </div>
   </div>
 </div>
-<!-- MODAL EDITAR LISTA -->
 <div id="modalEditarLista" class="fixed inset-0 z-[101] hidden bg-black/80 backdrop-blur flex items-center justify-center p-4">
-  <div class="bg-[#151515] border border-[#333] rounded-[20px] w-full max-w-[500px] p-6">
+  <div class="bg-[#151515] border border-[#333] rounded- w-full max-w- p-6">
     <div class="flex justify-between items-center mb-4">
-      <h3 class="font-black text-[18px] text-[#facc15]">✏️ Editar Lista</h3>
+      <h3 class="font-black text- text-[#facc15]">✏ Editar Lista</h3>
       <button onclick="cerrarEditarLista()" class="w-8 h-8 rounded-full bg-[#222] text-white">✕</button>
     </div>
     <input type="hidden" id="edit_lista_id">
     <div class="mb-3">
-      <label class="block mb-1 text-[11px] text-zinc-500">Nombre actual</label>
+      <label class="block mb-1 text- text-zinc-500">Nombre actual</label>
       <div id="edit_viejo_nombre" class="bg-[#0f0f0f] border border-[#222] rounded-full px-4 py-2 text-sm text-zinc-500"></div>
     </div>
     <div class="mb-3">
-      <label class="block mb-1 text-[11px] text-[#facc15] font-bold">Nuevo nombre *</label>
+      <label class="block mb-1 text- text-[#facc15] font-bold">Nuevo nombre *</label>
       <input id="edit_nuevo_nombre" class="w-full bg-[#0f0f0f] border-2 border-[#facc15] rounded-full px-4 py-2.5 text-sm outline-none" placeholder="Ej: EQUIPAMIENTO 4X4 - BASE">
-      <small class="text-[10px] text-zinc-500 mt-1 block">La primera parte antes de " - " será la nueva categoría en Productos. Ej: "BATERIAS PREMIUM - BASE" → categoría "BATERIAS PREMIUM"</small>
+      <small class="text- text-zinc-500 mt-1 block">La primera parte antes de " - " será la nueva categoría en Productos. Ej: "BATERIAS PREMIUM - BASE" → categoría "BATERIAS PREMIUM"</small>
     </div>
     <div class="mb-3 flex items-center gap-2">
       <input type="checkbox" id="edit_actualizar_productos" checked class="accent-[#facc15]">
-      <label for="edit_actualizar_productos" class="text-[12px] text-zinc-300">Actualizar categoría en Productos automáticamente (recomendado)</label>
+      <label for="edit_actualizar_productos" class="text- text-zinc-300">Actualizar categoría en Productos automáticamente (recomendado)</label>
     </div>
-    <div id="edit_preview" class="bg-[#222] rounded-[12px] p-3 mb-4 hidden">
-      <small class="text-[#4ade80] text-[11px]">Se actualizarán productos a categoría <b id="edit_preview_cat"></b></small>
+    <div id="edit_preview" class="bg-[#222] rounded- p-3 mb-4 hidden">
+      <small class="text-[#4ade80] text-">Se actualizarán productos a categoría <b id="edit_preview_cat"></b></small>
     </div>
     <button onclick="guardarEditarLista()" class="w-full bg-[#facc15] text-black font-black py-3 rounded-full text-sm">💾 Guardar cambios</button>
   </div>
@@ -267,7 +266,6 @@ document.getElementById('buscador').addEventListener('input', e=>{
   });
   if(q.length>2) document.querySelectorAll('[id^=body-]').forEach(b=>b.classList.remove('hidden'));
 });
-// EDITAR LISTA
 function getCSRFToken(){ let m=document.cookie.match(/csrftoken=([^;]+)/); if(m) return m[1]; return '{{ csrf_token }}'; }
 function editarLista(id, nombre){
   document.getElementById('edit_lista_id').value = id;

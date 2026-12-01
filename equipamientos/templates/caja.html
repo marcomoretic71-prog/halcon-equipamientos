@@ -19,7 +19,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
 <div class="d-flex align-items-center gap-3">
 <img src="/static/logo_halcon_circular.png" style="width:62px;height:62px;border-radius:50%;border:2px solid #ff8c00;object-fit:cover">
 <div style="line-height:1"><b style="font-size:20px;letter-spacing:1px;color:#fff">HALCÓN</b><br><span style="font-size:13px;color:#ff8c00;font-weight:700;letter-spacing:1px">EQUIPAMIENTOS</span></div>
-<!-- TODOS LOS BOTONES CON COLORES COMO EN INICIO -->
 <div class="ms-4 d-flex gap-1 p-1" style="background:#1c1c1c;border-radius:30px">
 <a href="/" class="tab" style="color:#888">🏠 Inicio</a>
 <a href="/productos/" class="tab" style="color:#888">📦 Productos</a>
@@ -27,6 +26,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
 <a href="/presupuestos/" class="tab" style="color:#888">📄 Presupuestos</a>
 <a href="/ventas/" class="tab" style="background:#4ade8020;color:#4ade80;border:1px solid #4ade8030">💰 Ventas</a>
 <a href="/caja/" class="tab tab-active">📒 CAJA</a>
+<a href="/fiados/" class="tab" style="background:#FFD60020;color:#FFD600;border:1px solid #FFD60040;font-weight:700">📒 Cta. Cte.</a>
 </div></div>
 <div class="d-flex gap-2 align-items-center">
 <button onclick="abrirModalCaja('EGRESO')" class="btn-caja-gasto">- Gasto</button>
@@ -34,7 +34,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
 <a href="/presupuestos/" class="btn-yellow text-decoration-none">+ Nuevo Presupuesto</a>
 </div>
 </nav>
-
 <div class="container-fluid p-4">
 <div class="row g-3 mb-4">
 <div class="col-md-3"><div class="kpi" style="border-left:4px solid #4ade80"><small class="text-secondary">SALDO ACTUAL EN CAJA</small><h2 class="mt-2 fw-bold {% if saldo_actual < 0 %}text-danger{% else %}text-white{% endif %}">{{saldo_actual|ars}}</h2><small>Ingresos - Egresos totales</small></div></div>
@@ -42,7 +41,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
 <div class="col-md-3"><div class="kpi" style="border-left:4px solid #ef4444"><small class="text-secondary">EGRESOS ({{mes_label}})</small><h2 class="mt-2" style="color:#ef4444">{{egresos_filtrados|ars}}</h2><small>{{count_egresos}} gastos</small></div></div>
 <div class="col-md-3"><div class="kpi" style="border-left:4px solid #FFD600"><small class="text-secondary">BALANCE {{mes_label}}</small><h2 class="mt-2 fw-bold" style="color:#FFD600">{{balance_filtrado|ars}}</h2><small>Ganancia neta del periodo</small></div></div>
 </div>
-
 <div class="card-dark">
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
 <h5 class="mb-0">📒 Historial de Caja - Ingresos y Egresos</h5>
@@ -58,7 +56,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
   </form>
 </div>
 </div>
-
 <div class="table-responsive">
 <table class="table table-dark table-caja mb-0" style="--bs-table-bg:transparent">
 <thead><tr><th>FECHA</th><th>TIPO</th><th>CONCEPTO</th><th>FORMA PAGO</th><th class="text-end">MONTO</th><th>SALDO ACUM.</th><th class="text-center">🗑</th></tr></thead>
@@ -79,7 +76,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
 </div>
 </div>
 </div>
-
 <div id="modalCaja" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center">
   <div style="background:#1c1c1c;border:1px solid #333;border-radius:18px;padding:24px;width:420px">
     <h6 id="modalCajaTitulo" style="color:#fff">Nuevo Movimiento</h6>
@@ -95,7 +91,6 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}
     </div>
   </div>
 </div>
-
 <script>
 function abrirModalCaja(tipo){document.getElementById('caja_tipo').value=tipo; document.getElementById('modalCaja').style.display='flex'; let t=document.getElementById('modalCajaTitulo'); let b=document.getElementById('btnGuardarCaja'); if(tipo=='EGRESO'){ t.innerHTML='➖ Nuevo Gasto'; t.style.color='#ef4444'; b.style.background='#ef4444'; b.style.color='#fff'; b.innerText='Guardar Gasto'; } else { t.innerHTML='➕ Ingreso Manual'; t.style.color='#22c55e'; b.style.background='#22c55e'; b.style.color='#000'; b.innerText='Guardar Ingreso'; }}
 function guardarMovimientoCaja(){let tipo=document.getElementById('caja_tipo').value; let concepto=document.getElementById('caja_concepto').value; let monto=document.getElementById('caja_monto').value; let forma=document.getElementById('caja_forma').value; if(!concepto||!monto) return alert('Completa concepto y monto'); fetch('/api/caja_movimiento/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:tipo,concepto:concepto,monto:monto,forma_pago:forma})}).then(r=>r.json()).then(d=>{ if(d.ok) location.reload(); });}
