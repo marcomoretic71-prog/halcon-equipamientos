@@ -44,8 +44,13 @@ def dashboard(request):
     # FIX 09/11: Presupuesto NUNCA cuenta como venta ni como caja.
     # Solo Venta suma a total_acum / total_mes / count. Si no hay ventas, queda en 0.
     total_acum = ventas_qs.aggregate(Sum('total'))['total__sum'] or 0
-    total_mes = ventas_qs.filter(fecha_venta__gte=hace_30).aggregate(Sum('total'))['total__sum'] or 0
-    count_mes = ventas_qs.filter(fecha_venta__gte=hace_30).count()
+    # FIX 01/12: VENTAS DEL MES CALENDARIO - el 1ro vuelve a 0 solo.
+    # Antes era ultimos 30 dias (hace_30) y por eso el 01/12 seguia sumando noviembre.
+    # Ahora filtra por año y mes actual. NO toca caja, NO borra ventas, NO toca total_acum.
+    total_mes = ventas_qs.filter(fecha_venta__year=hoy.year, fecha_venta__month=hoy.month).aggregate(Sum('total'))['total__sum'] or 0
+    count_mes = ventas_qs.filter(fecha_venta__year=hoy.year, fecha_venta__month=hoy.month).count()
+    MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+    nombre_mes = MESES[hoy.month]
     count_total = ventas_qs.count()
     ticket_prom = total_acum / count_total if count_total else 0
     # Top 5 solo de ventas reales, no de presupuestos
@@ -64,6 +69,7 @@ def dashboard(request):
     movimientos_caja = MovimientoCaja.objects.order_by('-fecha')[:10]
     return render(request, 'dashboard.html', {
         'total_acum': total_acum, 'total_mes': total_mes, 'count_mes': count_mes,
+        'nombre_mes': nombre_mes,
         'count_total': count_total, 'ticket_prom': ticket_prom,
         'presupuestos': presupuestos, 'ventas_recientes': ventas_recientes,
         'top_productos': top_productos, 'stock_bajo': stock_bajo,
@@ -407,7 +413,6 @@ def api_convertir_a_venta(request):
         data = json.loads(request.body)
         codigo_pres = data.get('codigo_presupuesto')
         forma_pago = data.get('forma_pago','EFECTIVO')
-        # VENDEDOR - si no viene, default HALCON
         vendedor_raw = str(data.get('vendedor','HALCON') or 'HALCON').strip().upper()
         if vendedor_raw in ['HALCON EQUIPAMIENTOS', 'HALCON', 'HALCÓN', 'HALCÓN EQUIPAMIENTOS']:
             vendedor = 'HALCON'
@@ -415,7 +420,6 @@ def api_convertir_a_venta(request):
             vendedor = 'DIAZ'
         else:
             vendedor = 'HALCON'
-        # DESCUENTO - solo % y solo sobre productos, colocacion NO se toca
         try:
             descuento_pct = float(data.get('descuento_porcentaje', 0) or 0)
         except:
@@ -429,18 +433,15 @@ def api_convertir_a_venta(request):
             if hasattr(pres, 'venta') and pres.venta is not None:
                 return JsonResponse({'ok': False, 'error': 'Este presupuesto ya es una venta'})
             codigo_venta = f"VEN-{uuid.uuid4().hex[:4].upper()}"
-            # Calculo: (subtotal_productos - descuento) + colocacion
             subtotal_prod = float(pres.subtotal or 0)
             coloc = float(pres.colocacion or 0)
             total_orig = float(pres.total or 0)
-            # Si subtotal viene en 0 (presupuestos viejos), lo sacamos de total - colocacion
             if subtotal_prod <= 0 and total_orig > 0:
                 subtotal_prod = total_orig - coloc
             descuento_monto = round(subtotal_prod * (descuento_pct / 100), 2)
             total_final = round((subtotal_prod - descuento_monto) + coloc, 2)
             _tiene_vendedor = any(f.name == 'vendedor' for f in Venta._meta.get_fields())
             _kwargs_v = {'vendedor': vendedor} if _tiene_vendedor else {}
-            # Campos de descuento si existen en el modelo (venta directa ya los usa)
             _nombres_venta = [f.name for f in Venta._meta.get_fields()]
             if 'total_original' in _nombres_venta:
                 _kwargs_v['total_original'] = total_orig
@@ -1060,7 +1061,6 @@ def api_eliminar_presupuesto(request):
             pres = Presupuesto.objects.select_related('cliente').get(codigo=codigo)
         except Presupuesto.DoesNotExist:
             return JsonResponse({'ok': False, 'error': f'Presupuesto {codigo} no existe'})
-        # PROTECCION: si ya es venta, NO borrar. Si se borra el presupuesto se rompe la venta.
         if Venta.objects.filter(presupuesto=pres).exists():
             venta = Venta.objects.filter(presupuesto=pres).first()
             return JsonResponse({'ok': False, 'error': f'No se puede borrar {codigo} porque ya es la venta {venta.codigo}. Borra primero la venta si queres borrarlo.'})
@@ -1070,7 +1070,6 @@ def api_eliminar_presupuesto(request):
             cliente_nombre = pres.cliente.nombre if pres.cliente else ''
             total_borrado = float(pres.total or 0)
             cant_items = ItemPresupuesto.objects.filter(presupuesto=pres).count()
-            # Borrar items primero y despues el presupuesto
             ItemPresupuesto.objects.filter(presupuesto=pres).delete()
             pres.delete()
             _log_accion(request, f"Elimino presupuesto {codigo} cliente {cliente_nombre} total {total_borrado} items {cant_items}")
