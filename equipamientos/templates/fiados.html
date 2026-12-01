@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>HALCON - Fiados</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="icon" href="/static/logo_halcon_circular.png">
+{% load formato %}
+<style>
+body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#161616;border-bottom:1px solid #222}
+.card-dark{background:#1c1c1c;border:1px solid #2a2a2a;border-radius:18px;padding:20px}
+.kpi-yellow{background:#FFD600;color:#000;border-radius:18px;padding:20px}.kpi-green{background:#0f2318;color:#5ee9a0;border-radius:18px;padding:20px;border:1px solid #1a3d32}
+.kpi-red{background:#2a1212;color:#fca5a5;border-radius:18px;padding:20px;border:1px solid #4d1a1a}
+.btn-yellow{background:#FFD600;color:#000;font-weight:800;border-radius:12px;border:none;padding:10px 18px}
+.tab-active{background:#FFD600;color:#000;border-radius:20px;padding:8px 16px;font-weight:700;border:none;text-decoration:none}.tab{background:transparent;color:#888;padding:8px 16px;border:none;border-radius:20px;text-decoration:none}
+.pill{background:#2a2a2a;border-radius:20px;padding:4px 10px;font-size:12px}
+.table-detalle thead th{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #2a2a2a;padding:10px 8px;background:#161616}
+.table-detalle tbody td{font-size:12px;padding:10px 8px;border-bottom:1px solid #1e1e1e;vertical-align:middle}
+.badge-pago{border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;border:1px solid}
+.pago-efectivo{background:rgba(74,222,128,0.15);color:#4ade80;border-color:rgba(74,222,128,0.3)}
+.badge-fiado-vieja{background:rgba(250,204,21,0.15);color:#facc15;border-color:rgba(250,204,21,0.3)}
+.badge-fiado-venta{background:rgba(96,165,250,0.15);color:#60a5fa;border-color:rgba(96,165,250,0.3)}
+.badge-ok{background:rgba(74,222,128,0.15);color:#4ade80;border-color:rgba(74,222,128,0.3)}
+</style></head><body>
+<nav class="navbar px-4 py-3 d-flex justify-content-between align-items-center">
+<div class="d-flex align-items-center gap-3">
+<img src="/static/logo_halcon_circular.png" style="width:62px;height:62px;border-radius:50%;border:2px solid #ff8c00;object-fit:cover">
+<div style="line-height:1"><b style="font-size:20px;letter-spacing:1px">HALCÓN</b><br><span style="font-size:13px;color:#ff8c00;font-weight:700;letter-spacing:1px">EQUIPAMIENTOS</span></div>
+<div class="ms-4 d-flex gap-1 p-1" style="background:#1c1c1c;border-radius:30px">
+<a href="/" class="tab">🏠 Inicio</a>
+<a href="/productos/" class="tab">📦 Productos</a>
+<a href="/listas/" class="tab">💲 Listas</a>
+<a href="/presupuestos/" class="tab">📄 Presupuestos</a>
+<a href="/ventas/" class="tab" style="background:#4ade8020;color:#4ade80;border:1px solid #4ade8030">💰 Ventas</a>
+<a href="/caja/" class="tab" style="background:#FFD60020;color:#FFD600;border:1px solid #FFD60040;font-weight:700">📒 CAJA</a>
+<a href="/fiados/" class="tab-active">📒 Fiados</a>
+</div></div><button onclick="abrirSaldoInicial()" class="btn-yellow">+ Cargar deuda vieja</button>
+</nav>
+<div class="container-fluid p-4">
+<div class="row g-3 mb-3">
+<div class="col-md-4"><div class="kpi-yellow"><small>TOTAL FIADO</small><h2 class="mt-2 fw-bold">{{total_fiado|ars}}</h2><small>todo lo fiado hasta hoy</small></div></div>
+<div class="col-md-4"><div class="kpi-green"><small>YA SE COBRÓ</small><h2 class="mt-2 fw-bold">{{total_cobrado|ars}}</h2><small>pagos de fiado que ya entraron a caja</small></div></div>
+<div class="col-md-4"><div class="kpi-red"><small>FALTA COBRAR</small><h2 class="mt-2 fw-bold">{{total_deuda|ars}}</h2><small>lo que todavía deben los clientes</small></div></div>
+</div>
+
+<div class="card-dark">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="mb-0">📒 Fiados - Cuenta Corriente</h6>
+    <div class="d-flex gap-2 align-items-center">
+      <a href="/fiados/?filtro=pendientes" class="{% if filtro == 'pendientes' %}tab-active{% else %}tab{% endif %}">Pendientes</a>
+      <a href="/fiados/?filtro=canceladas" class="{% if filtro == 'canceladas' %}tab-active{% else %}tab{% endif %}">Canceladas</a>
+      <a href="/fiados/?filtro=todas" class="{% if filtro == 'todas' %}tab-active{% else %}tab{% endif %}">Todas</a>
+    </div>
+  </div>
+  <div style="overflow:auto">
+    <table class="table table-dark table-detalle mb-0" style="--bs-table-bg:transparent">
+      <thead><tr><th>CLIENTE</th><th>TELÉFONO / WHATSAPP</th><th>ORIGEN</th><th>FECHA</th><th>TOTAL</th><th>PAGADO</th><th class="text-end">DEBE</th><th class="text-center">ACCIÓN</th></tr></thead>
+      <tbody>
+        {% for c in cuentas %}
+        <tr>
+          <td><div style="font-weight:600;color:#fff">{{c.cliente.nombre|truncatechars:22}}</div><small style="font-size:10px;color:#666">{{c.nota|default:""}}</small></td>
+          <td>
+            {% if c.cliente.telefono %}
+              <a href="https://wa.me/54{{ c.cliente.telefono|cut:' '|cut:'-'|cut:'+' }}" target="_blank" style="color:#4ade80;font-weight:700;text-decoration:none;font-size:12px">📱 {{c.cliente.telefono}}</a>
+            {% else %}
+              <span style="color:#666">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.origen == 'SALDO_INICIAL' %}<span class="badge-pago badge-fiado-vieja">📒 Deuda vieja</span>
+            {% else %}<span class="badge-pago badge-fiado-venta">{{c.venta.codigo|default:"Venta fiado"}}</span>{% endif %}
+          </td>
+          <td><span style="color:#fff">{{c.creada|date:"d/m/Y"}}</span><br><small style="font-size:10px;color:#666">{{c.creada|date:"H:i"}} hs</small></td>
+          <td><b style="color:#fff">{{c.monto_total|ars}}</b></td>
+          <td><b style="color:#4ade80">{{c.pagado|ars}}</b></td>
+          <td class="text-end"><b style="color:#ef4444;font-size:14px">{{c.saldo|ars}}</b></td>
+          <td class="text-center" style="white-space:nowrap">
+            {% if not c.cancelada %}
+              <button onclick="abrirPago({{c.id}}, '{{c.cliente.nombre|escapejs}}', {{c.saldo}})" style="font-size:10px;background:#4ade80;color:#000;border:none;border-radius:10px;padding:4px 10px;font-weight:700">💰 Pagar</button>
+            {% else %}
+              <span class="badge-pago badge-ok">✅ Cancelada</span>
+            {% endif %}
+            <button onclick="verDetalle({{c.id}})" style="font-size:10px;background:#2a2a2a;color:#fff;border:1px solid #333;border-radius:10px;padding:4px 10px;font-weight:700">Ver pagos</button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-5"><div style="font-size:32px">📒</div><div class="text-secondary mt-2">No hay fiados en este filtro</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mt-4 p-3 text-center small text-secondary" style="border-top:1px solid #222">📍 {{datos.direccion}} | 📱 {{datos.whatsapp}} | 📷 @{{datos.instagram}} | {{datos.condiciones}}</div>
+</div>
+
+<!-- MODAL PAGAR -->
+<div id="modalPago" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#1c1c1c;border:1px solid #333;border-radius:18px;padding:24px;width:420px">
+    <h6 id="tituloPago" style="color:#fff">💰 Registrar pago</h6>
+    <small id="subPago" style="color:#888"></small>
+    <input type="hidden" id="pago_cuenta_id">
+    <label style="color:#888;font-size:12px;display:block;margin-top:14px">Monto a pagar</label>
+    <input id="pago_monto" type="number" min="1" step="1" placeholder="Ej: 50000" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <button onclick="pagarTodo()" style="margin-top:8px;background:#2a2a2a;color:#fff;border:1px solid #333;border-radius:10px;padding:4px 10px;font-size:11px">Pagar todo lo que debe</button>
+    <label style="color:#888;font-size:12px;display:block;margin-top:12px">Forma de pago</label>
+    <select id="pago_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="MERCADOPAGO">MercadoPago</option>
+    </select>
+    <label style="color:#888;font-size:12px;display:block;margin-top:12px">Nota (opcional)</label>
+    <input id="pago_nota" placeholder="Ej: Pago en efectivo en local" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button onclick="cerrarTodo()" style="flex:1;background:#222;color:#fff;border:none;border-radius:10px;padding:10px">Cancelar</button>
+      <button onclick="confirmarPago()" style="flex:1;background:#4ade80;color:#000;border:none;border-radius:10px;padding:10px;font-weight:800">✅ Confirmar pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DEUDA VIEJA -->
+<div id="modalSaldo" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#1c1c1c;border:1px solid #333;border-radius:18px;padding:24px;width:420px">
+    <h6 style="color:#fff">📒 Cargar deuda vieja del cuaderno</h6>
+    <small style="color:#888">Solo crea la deuda. <b style="color:#FFD600">NO crea venta y NO toca caja.</b></small>
+    <label style="color:#888;font-size:12px;display:block;margin-top:14px">Cliente</label>
+    <input id="saldo_cliente" list="lista_clientes" placeholder="Escribí el nombre del cliente" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <datalist id="lista_clientes">{% for cl in clientes %}<option value="{{cl.nombre}}">{% endfor %}</datalist>
+    <label style="color:#888;font-size:12px;display:block;margin-top:12px">Teléfono / WhatsApp</label>
+    <input id="saldo_telefono" placeholder="Ej: 3843 400199" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <label style="color:#888;font-size:12px;display:block;margin-top:12px">Cuánto debe en total</label>
+    <input id="saldo_monto" type="number" min="1" step="1" placeholder="Ej: 120000" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <label style="color:#888;font-size:12px;display:block;margin-top:12px">Nota</label>
+    <input id="saldo_nota" value="Del cuaderno" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button onclick="cerrarTodo()" style="flex:1;background:#222;color:#fff;border:none;border-radius:10px;padding:10px">Cancelar</button>
+      <button onclick="confirmarSaldo()" style="flex:1;background:#FFD600;color:#000;border:none;border-radius:10px;padding:10px;font-weight:800">Guardar deuda</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div id="modalDetalle" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#1c1c1c;border:1px solid #333;border-radius:18px;padding:24px;width:420px;max-height:90vh;overflow:auto">
+    <h6 id="det_cliente" style="color:#fff">Detalle</h6>
+    <small id="det_sub" style="color:#888"></small>
+    <div class="d-flex justify-content-between mt-3" style="background:#111;border:1px solid #2a2a2a;border-radius:12px;padding:12px;font-size:13px">
+      <div><small style="color:#888">Total</small><br><b id="det_total" style="color:#fff"></b></div>
+      <div><small style="color:#888">Pagado</small><br><b id="det_pagado" style="color:#4ade80"></b></div>
+      <div><small style="color:#888">Debe</small><br><b id="det_saldo" style="color:#ef4444"></b></div>
+    </div>
+    <div id="det_pagos" class="mt-3"></div>
+    <button onclick="cerrarTodo()" style="width:100%;margin-top:16px;background:#222;color:#fff;border:none;border-radius:10px;padding:10px">Cerrar</button>
+  </div>
+</div>
+
+<script>
+let saldoActual = 0;
+function fmtARS(n){ return '$' + Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0, maximumFractionDigits:0}); }
+function abrirPago(id, nombre, saldo){
+  saldoActual = saldo;
+  document.getElementById('pago_cuenta_id').value = id;
+  document.getElementById('tituloPago').innerText = '💰 Registrar pago - ' + nombre;
+  document.getElementById('subPago').innerText = 'Debe ' + fmtARS(saldo) + '. Podés pagar una parte o todo.';
+  document.getElementById('pago_monto').value = '';
+  document.getElementById('pago_nota').value = '';
+  document.getElementById('modalPago').style.display = 'flex';
+}
+function pagarTodo(){ document.getElementById('pago_monto').value = saldoActual; }
+function abrirSaldoInicial(){ document.getElementById('modalSaldo').style.display = 'flex'; }
+function cerrarTodo(){ ['modalPago','modalSaldo','modalDetalle'].forEach(i => document.getElementById(i).style.display = 'none'); }
+async function confirmarPago(){
+  const cuenta_id = document.getElementById('pago_cuenta_id').value;
+  const monto = parseFloat(document.getElementById('pago_monto').value || 0);
+  const forma_pago = document.getElementById('pago_forma').value;
+  const nota = document.getElementById('pago_nota').value;
+  if(!monto || monto <= 0){ alert('Pone un monto mayor a 0'); return; }
+  if(monto > saldoActual){ alert('No podés cobrar más de lo que debe (' + fmtARS(saldoActual) + ')'); return; }
+  if(!confirm('¿Confirmás el pago de ' + fmtARS(monto) + ' ? Va a entrar a caja.')) return;
+  const r = await fetch('/api/fiado/pago/', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cuenta_id, monto, forma_pago, nota})});
+  const d = await r.json();
+  if(d.ok){ alert('Pago guardado. Queda debiendo ' + fmtARS(d.nuevo_saldo)); location.reload(); }
+  else alert('Error: ' + (d.error || 'No se pudo guardar'));
+}
+async function confirmarSaldo(){
+  const cliente_nombre = document.getElementById('saldo_cliente').value.trim();
+  const telefono = document.getElementById('saldo_telefono').value.trim();
+  const monto = parseFloat(document.getElementById('saldo_monto').value || 0);
+  const nota = document.getElementById('saldo_nota').value.trim() || 'Del cuaderno';
+  if(!cliente_nombre){ alert('Falta el cliente'); return; }
+  if(!monto || monto <= 0){ alert('Pone un monto mayor a 0'); return; }
+  if(!confirm('¿Cargar deuda de ' + fmtARS(monto) + ' para ' + cliente_nombre + ' ? No crea venta ni toca caja.')) return;
+  const r = await fetch('/api/fiado/saldo_inicial/', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cliente_nombre, telefono, monto, nota})});
+  const d = await r.json();
+  if(d.ok){ alert('Deuda cargada para ' + d.cliente); location.reload(); }
+  else alert('Error: ' + (d.error || 'No se pudo guardar'));
+}
+async function verDetalle(id){
+  const r = await fetch('/api/fiado/detalle/' + id + '/');
+  const d = await r.json();
+  if(!d.ok){ alert(d.error || 'Error'); return; }
+  document.getElementById('det_cliente').innerText = d.cliente;
+  document.getElementById('det_sub').innerText = (d.venta ? 'Venta: ' + d.venta + ' - ' : '') + d.origen + ' - ' + d.creada + ' - Tel: ' + (d.telefono || '—') + (d.nota ? ' - ' + d.nota : '');
+  document.getElementById('det_total').innerText = fmtARS(d.monto_total);
+  document.getElementById('det_pagado').innerText = fmtARS(d.pagado);
+  document.getElementById('det_saldo').innerText = fmtARS(d.saldo);
+  const box = document.getElementById('det_pagos');
+  if(!d.pagos.length){ box.innerHTML = '<p class="text-secondary small">Todavía no tiene pagos.</p>'; }
+  else{
+    box.innerHTML = '<b class="small">Pagos:</b>' + d.pagos.map(p => `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #1e1e1e;font-size:12px"><span style="color:#888">${p.fecha} - ${p.forma_pago}${p.nota ? ' - ' + p.nota : ''}</span><b>${fmtARS(p.monto)}</b></div>`).join('');
+  }
+  document.getElementById('modalDetalle').style.display = 'flex';
+}
+</script>
+</body></html>
