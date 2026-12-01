@@ -213,7 +213,7 @@ def ventas_view(request):
     ticket_promedio = total_ventas / count_ventas if count_ventas else 0
     presupuestos = Presupuesto.objects.select_related('cliente').order_by('-creado')[:20]
     total_efectivo = Venta.objects.filter(forma_pago='EFECTIVO').aggregate(Sum('total'))['total__sum'] or 0
-    total_transfer = Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('total'))['total__sum'] or 0
+    total_transfer = Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('monto'))['monto__sum'] if False else Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('total'))['total__sum'] or 0
     total_tarjeta = total_ventas - total_efectivo - total_transfer
     return render(request, 'ventas.html', {
         'ventas': ventas, 'total_ventas': total_ventas, 'ventas_hoy': ventas_hoy,
@@ -1044,11 +1044,22 @@ def api_eliminar_venta(request):
             venta = Venta.objects.select_related('cliente').get(id=venta_id)
         except Venta.DoesNotExist:
             return JsonResponse({'ok': False, 'error': 'Venta no existe'})
-        # FIADO: si ya tiene pagos, no se puede borrar la venta (ya entro plata a caja).
-        cuenta_fiado = CuentaFiado.objects.filter(venta=venta).first()
-        if cuenta_fiado and float(cuenta_fiado.pagado or 0) > 0:
-            return JsonResponse({'ok': False, 'error': f'No se puede borrar {venta.codigo} porque ya tiene pagos de fiado por ${float(cuenta_fiado.pagado):,.0f}.'})
+        # FIX 01/12: Ahora SI deja borrar venta con fiado, igual que las otras.
+        # Antes frenaba si ya tenia pagos. Ahora borra todo junto en una sola transaccion:
+        # 1) pagos de fiado + sus movimientos de caja, 2) stock devuelto, 3) caja de la venta, 4) cuenta fiado, 5) venta.
+        # Queda como si la venta nunca hubiera existido.
         with transaction.atomic():
+            cuenta_fiado = CuentaFiado.objects.filter(venta=venta).first()
+            pagos_fiado = []
+            caja_fiado_borrada = 0
+            if cuenta_fiado:
+                pagos_fiado = list(PagoFiado.objects.select_related('movimiento_caja').filter(cuenta=cuenta_fiado))
+                for pago in pagos_fiado:
+                    mov = getattr(pago, 'movimiento_caja', None)
+                    if mov:
+                        caja_fiado_borrada += 1
+                        mov.delete()
+                    pago.delete()
             items = list(ItemVenta.objects.select_related('producto').filter(venta=venta))
             productos_devueltos = []
             for it in items:
@@ -1062,14 +1073,13 @@ def api_eliminar_venta(request):
             qs_caja = MovimientoCaja.objects.filter(Q(venta=venta) | Q(concepto__icontains=venta.codigo))
             caja_borrados = qs_caja.count()
             qs_caja.delete()
-            # FIADO: si tenia deuda sin pagos, se borra la deuda tambien (no quedo nada en caja).
             if cuenta_fiado:
                 cuenta_fiado.delete()
             codigo_borrado = venta.codigo
             total_borrado = float(venta.total)
             cliente_nombre = venta.cliente.nombre
             venta.delete()
-            _log_accion(request, f"Elimino venta {codigo_borrado} cliente {cliente_nombre} total {total_borrado} devolvio {productos_devueltos} caja borrados {caja_borrados}")
+            _log_accion(request, f"Elimino venta {codigo_borrado} cliente {cliente_nombre} total {total_borrado} devolvio {productos_devueltos} caja borrados {caja_borrados} pagos fiado borrados {len(pagos_fiado)} caja fiado borrada {caja_fiado_borrada}")
         return JsonResponse({
             'ok': True,
             'codigo': codigo_borrado,
@@ -1077,7 +1087,8 @@ def api_eliminar_venta(request):
             'cliente': cliente_nombre,
             'productos': productos_devueltos,
             'caja_borrados': caja_borrados,
-            'mensaje': f"Venta {codigo_borrado} eliminada. Stock devuelto: {', '.join(productos_devueltos)}. Caja: ${total_borrado:,.0f} eliminado."
+            'pagos_fiado_borrados': len(pagos_fiado),
+            'mensaje': f"Venta {codigo_borrado} eliminada. Stock devuelto: {', '.join(productos_devueltos)}. Caja descontada y fiado borrado."
         })
     except Exception as e:
         import traceback; traceback.print_exc()
