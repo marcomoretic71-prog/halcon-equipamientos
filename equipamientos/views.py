@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
-from .models import Cliente, Producto, Presupuesto, ItemPresupuesto, ListaPrecio, ItemListaPrecio, Venta, ItemVenta, MovimientoCaja, RegistroAcceso
+from .models import Cliente, Producto, Presupuesto, ItemPresupuesto, ListaPrecio, ItemListaPrecio, Venta, ItemVenta, MovimientoCaja, RegistroAcceso, CuentaFiado, PagoFiado
 from django.db import transaction
 
 DATOS_EMPRESA = {
@@ -31,6 +31,25 @@ def _log_accion(request, accion):
         RegistroAcceso.objects.create(usuario=user, accion=accion, ip=ip)
     except:
         pass
+
+# --- HELPER FIADOS 01/12/2026 ---
+def _es_fiado(forma_pago):
+    return str(forma_pago or '').strip().upper() == 'CUENTA_CORRIENTE'
+
+def _crear_cuenta_fiado(venta):
+    # Crea deuda por el total de la venta. NO toca caja.
+    cuenta, _ = CuentaFiado.objects.get_or_create(
+        venta=venta,
+        defaults={
+            'cliente': venta.cliente,
+            'origen': 'VENTA',
+            'monto_total': venta.total,
+            'saldo': venta.total,
+            'pagado': 0,
+            'nota': f"Venta {venta.codigo}",
+        }
+    )
+    return cuenta
 
 @login_required
 def dashboard(request): 
@@ -459,9 +478,14 @@ def api_convertir_a_venta(request):
                 prod.save()
             venta.stock_descontado = True
             venta.save()
-            MovimientoCaja.objects.create(tipo='INGRESO', concepto=f"Venta {codigo_venta} - {pres.cliente.nombre}" + (f" - Desc {descuento_pct}% (-${descuento_monto:,.0f})" if descuento_pct > 0 else ""), monto=venta.total, forma_pago=forma_pago, venta=venta)
-            _log_accion(request, f"Convirtio presupuesto {pres.codigo} a venta {codigo_venta} total orig {total_orig} desc {descuento_pct}% (-{descuento_monto}) final {venta.total} vendedor {vendedor}")
-            return JsonResponse({'ok': True, 'codigo_venta': codigo_venta, 'total_final': total_final, 'descuento_porcentaje': descuento_pct, 'descuento_monto': descuento_monto})
+            # FIADO 01/12: si es CUENTA_CORRIENTE NO entra a caja, crea deuda.
+            if _es_fiado(forma_pago):
+                _crear_cuenta_fiado(venta)
+                _log_accion(request, f"Convirtio presupuesto {pres.codigo} a venta FIADO {codigo_venta} total {venta.total} vendedor {vendedor} - NO entra a caja hasta que pague")
+            else:
+                MovimientoCaja.objects.create(tipo='INGRESO', concepto=f"Venta {codigo_venta} - {pres.cliente.nombre}" + (f" - Desc {descuento_pct}% (-${descuento_monto:,.0f})" if descuento_pct > 0 else ""), monto=venta.total, forma_pago=forma_pago, venta=venta)
+                _log_accion(request, f"Convirtio presupuesto {pres.codigo} a venta {codigo_venta} total orig {total_orig} desc {descuento_pct}% (-{descuento_monto}) final {venta.total} vendedor {vendedor}")
+            return JsonResponse({'ok': True, 'codigo_venta': codigo_venta, 'total_final': total_final, 'descuento_porcentaje': descuento_pct, 'descuento_monto': descuento_monto, 'es_fiado': _es_fiado(forma_pago)})
         except Presupuesto.DoesNotExist:
             return JsonResponse({'ok': False, 'error': 'Presupuesto no encontrado'})
         except Exception as e:
@@ -537,7 +561,13 @@ def api_venta_directa(request):
                         cantidad=int(it.get('cantidad',1)), 
                         precio=float(it.get('precio',0))
                     )
-        MovimientoCaja.objects.create(tipo='INGRESO', concepto=f"Venta Directa {codigo} - {cliente.nombre}", monto=venta.total, forma_pago=venta.forma_pago, venta=venta)
+        # FIADO 01/12: si es CUENTA_CORRIENTE NO entra a caja, crea deuda.
+        if _es_fiado(forma_pago):
+            _crear_cuenta_fiado(venta)
+            _log_accion(request, f"Venta directa FIADO {codigo} cliente {cliente.nombre} total {venta.total} vendedor {vendedor} - NO entra a caja hasta que pague")
+        else:
+            MovimientoCaja.objects.create(tipo='INGRESO', concepto=f"Venta Directa {codigo} - {cliente.nombre}", monto=venta.total, forma_pago=venta.forma_pago, venta=venta)
+            _log_accion(request, f"Venta directa {codigo} cliente {cliente.nombre} total {venta.total} vendedor {vendedor} desc {descuento_porcentaje}% (-{descuento_monto})")
         try:
             import json as _json
             _log_path = '/tmp/ventas_incremental.jsonl'
@@ -554,8 +584,7 @@ def api_venta_directa(request):
                 _mgmt.call_command('backup_postgres', tipo='VENTA')
         except Exception as _e:
             print(f"Backup hook error: {_e}")
-        _log_accion(request, f"Venta directa {codigo} cliente {cliente.nombre} total {venta.total} vendedor {vendedor} desc {descuento_porcentaje}% (-{descuento_monto})")
-        return JsonResponse({'ok': True, 'codigo': codigo})
+        return JsonResponse({'ok': True, 'codigo': codigo, 'es_fiado': _es_fiado(forma_pago)})
     except Exception as e:
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)})
@@ -1015,6 +1044,10 @@ def api_eliminar_venta(request):
             venta = Venta.objects.select_related('cliente').get(id=venta_id)
         except Venta.DoesNotExist:
             return JsonResponse({'ok': False, 'error': 'Venta no existe'})
+        # FIADO: si ya tiene pagos, no se puede borrar la venta (ya entro plata a caja).
+        cuenta_fiado = CuentaFiado.objects.filter(venta=venta).first()
+        if cuenta_fiado and float(cuenta_fiado.pagado or 0) > 0:
+            return JsonResponse({'ok': False, 'error': f'No se puede borrar {venta.codigo} porque ya tiene pagos de fiado por ${float(cuenta_fiado.pagado):,.0f}.'})
         with transaction.atomic():
             items = list(ItemVenta.objects.select_related('producto').filter(venta=venta))
             productos_devueltos = []
@@ -1029,6 +1062,9 @@ def api_eliminar_venta(request):
             qs_caja = MovimientoCaja.objects.filter(Q(venta=venta) | Q(concepto__icontains=venta.codigo))
             caja_borrados = qs_caja.count()
             qs_caja.delete()
+            # FIADO: si tenia deuda sin pagos, se borra la deuda tambien (no quedo nada en caja).
+            if cuenta_fiado:
+                cuenta_fiado.delete()
             codigo_borrado = venta.codigo
             total_borrado = float(venta.total)
             cliente_nombre = venta.cliente.nombre
@@ -1401,3 +1437,142 @@ def pdf_ventas_mes(request, mes):
     except Exception as e:
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)}, status=500)
+
+# ============================================================
+# FIADOS - 01/12/2026
+# ============================================================
+@login_required
+def fiados_view(request):
+    filtro = request.GET.get('filtro', 'pendientes')
+    cuentas = CuentaFiado.objects.select_related('cliente', 'venta').prefetch_related('pagos').order_by('-creada')
+    if filtro == 'pendientes':
+        cuentas = cuentas.filter(cancelada=False)
+    elif filtro == 'canceladas':
+        cuentas = cuentas.filter(cancelada=True)
+    total_deuda = cuentas.filter(cancelada=False).aggregate(Sum('saldo'))['saldo__sum'] or 0
+    total_cobrado = CuentaFiado.objects.aggregate(Sum('pagado'))['pagado__sum'] or 0
+    total_fiado = CuentaFiado.objects.aggregate(Sum('monto_total'))['monto_total__sum'] or 0
+    clientes = Cliente.objects.all().order_by('nombre')[:200]
+    return render(request, 'fiados.html', {
+        'cuentas': cuentas,
+        'total_deuda': total_deuda,
+        'total_cobrado': total_cobrado,
+        'total_fiado': total_fiado,
+        'clientes': clientes,
+        'filtro': filtro,
+        'datos': DATOS_EMPRESA,
+    })
+
+@login_required
+@csrf_exempt
+def api_fiado_pago(request):
+    # Pago parcial o total: baja deuda Y entra a caja.
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
+    try:
+        d = json.loads(request.body)
+        cuenta_id = d.get('cuenta_id') or d.get('id')
+        try:
+            monto = float(str(d.get('monto', 0)).replace(',', '.'))
+        except:
+            monto = 0
+        forma_pago = str(d.get('forma_pago', 'EFECTIVO') or 'EFECTIVO').strip().upper()
+        nota = str(d.get('nota', '') or '').strip()
+        if not cuenta_id:
+            return JsonResponse({'ok': False, 'error': 'Falta cuenta_id'})
+        if monto <= 0:
+            return JsonResponse({'ok': False, 'error': 'El monto debe ser mayor a 0'})
+        cuenta = CuentaFiado.objects.select_related('cliente', 'venta').get(id=cuenta_id)
+        if cuenta.cancelada:
+            return JsonResponse({'ok': False, 'error': 'Esta cuenta ya esta cancelada'})
+        if monto > float(cuenta.saldo):
+            return JsonResponse({'ok': False, 'error': f'El monto (${monto:,.0f}) supera lo que debe (${float(cuenta.saldo):,.0f})'})
+        with transaction.atomic():
+            mov = MovimientoCaja.objects.create(
+                tipo='INGRESO',
+                concepto=f"Pago fiado - {cuenta.cliente.nombre}" + (f" - {cuenta.venta.codigo}" if cuenta.venta else " - Deuda vieja"),
+                monto=monto,
+                forma_pago=forma_pago,
+                venta=cuenta.venta,
+                nota=nota,
+            )
+            PagoFiado.objects.create(cuenta=cuenta, monto=monto, forma_pago=forma_pago, movimiento_caja=mov, nota=nota)
+            cuenta.pagado = float(cuenta.pagado or 0) + monto
+            cuenta.saldo = float(cuenta.saldo or 0) - monto
+            if float(cuenta.saldo) <= 0:
+                cuenta.saldo = 0
+                cuenta.cancelada = True
+            cuenta.save()
+            _log_accion(request, f"Pago fiado {cuenta.cliente.nombre} ${monto:,.0f} {forma_pago} - queda debiendo ${float(cuenta.saldo):,.0f}")
+        return JsonResponse({'ok': True, 'nuevo_saldo': float(cuenta.saldo), 'pagado': float(cuenta.pagado), 'cancelada': cuenta.cancelada})
+    except CuentaFiado.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})
+
+@login_required
+@csrf_exempt
+def api_fiado_saldo_inicial(request):
+    # Cargar deuda vieja del cuaderno: SOLO deuda, NO crea venta, NO toca caja.
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
+    try:
+        d = json.loads(request.body)
+        cliente_nombre = str(d.get('cliente_nombre', '') or '').strip()
+        try:
+            monto = float(str(d.get('monto', 0)).replace(',', '.'))
+        except:
+            monto = 0
+        nota = str(d.get('nota', '') or '').strip() or 'Del cuaderno'
+        telefono = str(d.get('telefono', '') or '').strip()
+        if not cliente_nombre:
+            return JsonResponse({'ok': False, 'error': 'Falta cliente'})
+        if monto <= 0:
+            return JsonResponse({'ok': False, 'error': 'El monto debe ser mayor a 0'})
+        cliente, _ = Cliente.objects.get_or_create(nombre=cliente_nombre, defaults={'telefono': telefono})
+        if telefono:
+            cliente.telefono = telefono
+            cliente.save()
+        cuenta = CuentaFiado.objects.create(
+            cliente=cliente, venta=None, origen='SALDO_INICIAL',
+            monto_total=monto, saldo=monto, pagado=0, nota=nota,
+        )
+        _log_accion(request, f"Cargo deuda vieja fiado {cliente.nombre} ${monto:,.0f} - {nota} - SIN venta, SIN caja")
+        return JsonResponse({'ok': True, 'cuenta_id': cuenta.id, 'cliente': cliente.nombre, 'saldo': float(cuenta.saldo)})
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})
+
+@login_required
+def api_fiado_detalle(request, cuenta_id):
+    try:
+        cuenta = CuentaFiado.objects.select_related('cliente', 'venta').prefetch_related('pagos__movimiento_caja').get(id=cuenta_id)
+        pagos = [{
+            'id': p.id,
+            'monto': float(p.monto),
+            'forma_pago': p.forma_pago,
+            'fecha': p.fecha.strftime('%d/%m/%Y %H:%M'),
+            'nota': p.nota or '',
+        } for p in cuenta.pagos.order_by('-fecha')]
+        venta_codigo = cuenta.venta.codigo if cuenta.venta else None
+        return JsonResponse({
+            'ok': True,
+            'cuenta_id': cuenta.id,
+            'cliente': cuenta.cliente.nombre,
+            'telefono': cuenta.cliente.telefono or '',
+            'venta': venta_codigo,
+            'origen': cuenta.get_origen_display(),
+            'monto_total': float(cuenta.monto_total),
+            'pagado': float(cuenta.pagado),
+            'saldo': float(cuenta.saldo),
+            'cancelada': cuenta.cancelada,
+            'nota': cuenta.nota or '',
+            'creada': cuenta.creada.strftime('%d/%m/%Y %H:%M'),
+            'pagos': pagos,
+        })
+    except CuentaFiado.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})

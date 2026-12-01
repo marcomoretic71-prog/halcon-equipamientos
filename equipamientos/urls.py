@@ -43,6 +43,13 @@ urlpatterns = [
     path('api/backup/listar/', views.api_backup_listar, name='api_backup_listar'),
     path('api/backup/descargar/<int:backup_id>/', views.api_backup_descargar, name='api_backup_descargar'),
     path('api/backup/restaurar/', views.api_backup_restaurar, name='api_backup_restaurar'),
+    # ============================================================
+    # FIADOS - 01/12/2026
+    # ============================================================
+    path('fiados/', views.fiados_view, name='fiados'),
+    path('api/fiado/pago/', views.api_fiado_pago, name='api_fiado_pago'),
+    path('api/fiado/saldo_inicial/', views.api_fiado_saldo_inicial, name='api_fiado_saldo_inicial'),
+    path('api/fiado/detalle/<int:cuenta_id>/', views.api_fiado_detalle, name='api_fiado_detalle'),
     path('login/', views_super.login_view, name='login'),
     path('logout/', views_super.logout_view, name='logout'),
     path('super-admin/', views_super.super_admin_dashboard, name='super_admin'),

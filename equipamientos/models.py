@@ -127,6 +127,40 @@ class MovimientoCaja(models.Model):
     def __str__(self):
         return f"{self.tipo} - {self.concepto} ${self.monto}"
 
+# ============================================================
+# FIADOS - 01/12/2026 - Nuevo, no toca nada de lo que ya existe
+# Venta fiado suma a Ventas pero NO a Caja hasta que el cliente paga.
+# Deuda vieja del cuaderno se carga como SALDO_INICIAL: sin venta, sin caja.
+# ============================================================
+class CuentaFiado(models.Model):
+    ORIGEN_CHOICES = [
+        ('VENTA', 'Venta fiado'),
+        ('SALDO_INICIAL', 'Deuda vieja del cuaderno'),
+    ]
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name='cuentas_fiado')
+    venta = models.ForeignKey('Venta', on_delete=models.SET_NULL, null=True, blank=True, related_name='cuenta_fiado', help_text="Solo si es venta fiado nueva. Vacio si es deuda vieja.")
+    origen = models.CharField(max_length=20, choices=ORIGEN_CHOICES, default='VENTA')
+    monto_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Deuda original")
+    saldo = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Cuanto falta pagar")
+    pagado = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Cuanto ya pago")
+    nota = models.CharField(max_length=250, blank=True, help_text="Ej: Del cuaderno - Noviembre")
+    creada = models.DateTimeField(auto_now_add=True)
+    cancelada = models.BooleanField(default=False, help_text="True cuando saldo llega a 0")
+    class Meta:
+        ordering = ['-creada']
+    def __str__(self):
+        return f"Fiado {self.cliente.nombre} - debe ${self.saldo} / total ${self.monto_total}"
+
+class PagoFiado(models.Model):
+    cuenta = models.ForeignKey(CuentaFiado, on_delete=models.CASCADE, related_name='pagos')
+    monto = models.DecimalField(max_digits=12, decimal_places=2)
+    forma_pago = models.CharField(max_length=20, default='EFECTIVO')
+    fecha = models.DateTimeField(auto_now_add=True)
+    movimiento_caja = models.ForeignKey('MovimientoCaja', on_delete=models.SET_NULL, null=True, blank=True, help_text="Ingreso a caja que genero este pago")
+    nota = models.CharField(max_length=250, blank=True)
+    def __str__(self):
+        return f"Pago ${self.monto} - {self.cuenta.cliente.nombre} - {self.fecha.strftime('%d/%m/%Y')}"
+
 class EmpresaCliente(models.Model):
     nombre = models.CharField(max_length=200)
     slug = models.SlugField(unique=True)
