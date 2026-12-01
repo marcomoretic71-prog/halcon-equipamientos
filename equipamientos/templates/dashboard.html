@@ -42,7 +42,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 <div class="container-fluid p-4">
 <div class="row g-3 mb-3">
 <div class="col-md-3"><div class="kpi-yellow"><small>TOTAL VENDIDO REAL</small><h2 class="mt-2 fw-bold">{{total_acum|ars}}</h2><small>{{count_total}} ventas reales</small></div></div>
-<div class="col-md-3"><div class="card-dark"><small class="text-secondary">VENTAS ÚLTIMOS 30 DÍAS</small><h2 class="mt-2">{{total_mes|ars}}</h2><small class="text-warning">{{count_mes}} ventas</small></div></div>
+<div class="col-md-3"><div class="card-dark"><small class="text-secondary">VENTAS DE {{ nombre_mes|upper }}</small><h2 class="mt-2">{{total_mes|ars}}</h2><small class="text-warning">{{count_mes}} ventas</small></div></div>
 <div class="col-md-3"><div class="card-dark"><small class="text-secondary">TICKET PROMEDIO VENTA</small><h2 class="mt-2">{{ticket_prom|ars}}</h2><small class="text-secondary">promedio por venta</small></div></div>
 <div class="col-md-3">
   <div class="caja-card">
@@ -196,7 +196,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
     <select id="vender_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
       <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
     </select>
-    <label style="color:#FFD600;font-size:12px;display:block;margin-top:14px;font-weight:700">🏷️ Descuento solo sobre productos (%)</label>
+    <label style="color:#FFD600;font-size:12px;display:block;margin-top:14px;font-weight:700">🏷 Descuento solo sobre productos (%)</label>
     <input id="vender_descuento" type="number" min="0" max="100" step="0.01" value="0" placeholder="Ej: 10" oninput="actualizarTotalDescuento()" style="width:100%;background:#111;border:1px solid #FFD600;color:#FFD600;border-radius:10px;padding:10px;margin-top:6px;font-weight:700">
     <small style="color:#888;font-size:11px">Solo se descuenta de productos. La colocación queda igual.</small>
     <div style="background:#0f2318;border:1px solid #1e4d33;border-radius:12px;padding:12px;margin-top:12px;font-size:13px">
