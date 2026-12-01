@@ -213,7 +213,7 @@ def ventas_view(request):
     ticket_promedio = total_ventas / count_ventas if count_ventas else 0
     presupuestos = Presupuesto.objects.select_related('cliente').order_by('-creado')[:20]
     total_efectivo = Venta.objects.filter(forma_pago='EFECTIVO').aggregate(Sum('total'))['total__sum'] or 0
-    total_transfer = Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('monto'))['monto__sum'] if False else Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('total'))['total__sum'] or 0
+    total_transfer = Venta.objects.filter(forma_pago='TRANSFERENCIA').aggregate(Sum('total'))['total__sum'] or 0
     total_tarjeta = total_ventas - total_efectivo - total_transfer
     return render(request, 'ventas.html', {
         'ventas': ventas, 'total_ventas': total_ventas, 'ventas_hoy': ventas_hoy,
@@ -522,28 +522,28 @@ def api_venta_directa(request):
         _tiene_vendedor = any(f.name == 'vendedor' for f in Venta._meta.get_fields())
         _kwargs_v = {'vendedor': vendedor} if _tiene_vendedor else {}
         venta = Venta.objects.create(
-            codigo=codigo, 
-            cliente=cliente, 
-            vehiculo=data.get('vehiculo',''), 
-            colocacion=colocacion, 
+            codigo=codigo,
+            cliente=cliente,
+            vehiculo=data.get('vehiculo',''),
+            colocacion=colocacion,
             total=total_final,
             total_original=total_original if total_original else total_final,
             subtotal_productos=subtotal_productos,
             descuento_porcentaje=descuento_porcentaje,
             descuento_monto=descuento_monto,
             forma_pago=forma_pago,
-            es_directa=True, 
+            es_directa=True,
             stock_descontado=True,
             **_kwargs_v
         )
         for it in data.get('items',[]):
             if it.get('es_manual'):
                 ItemVenta.objects.create(
-                    venta=venta, 
+                    venta=venta,
                     producto=None,
                     es_manual=True,
                     nombre_manual=str(it.get('nombre_manual','MANUAL')).strip()[:250],
-                    cantidad=int(it.get('cantidad',1)), 
+                    cantidad=int(it.get('cantidad',1)),
                     precio=float(it.get('precio',0))
                 )
             else:
@@ -554,11 +554,11 @@ def api_venta_directa(request):
                     prod.save()
                 except Producto.DoesNotExist:
                     ItemVenta.objects.create(
-                        venta=venta, 
+                        venta=venta,
                         producto=None,
                         es_manual=True,
                         nombre_manual=str(it.get('nombre','MANUAL')).strip()[:250],
-                        cantidad=int(it.get('cantidad',1)), 
+                        cantidad=int(it.get('cantidad',1)),
                         precio=float(it.get('precio',0))
                     )
         # FIADO 01/12: si es CUENTA_CORRIENTE NO entra a caja, crea deuda.
@@ -884,7 +884,7 @@ def api_importar_lista_excel(request):
                 except: precio = 0
                 if not codigo or precio <= 0: continue
                 prod, created = Producto.objects.get_or_create(codigo=codigo, defaults={'nombre': nombre, 'precio': precio, 'stock': 0, 'categoria': nombre_base})
-                if created: 
+                if created:
                     creados += 1
                 else:
                     if (prod.categoria or '').upper() == 'OTRO' or not prod.categoria:
@@ -1584,6 +1584,60 @@ def api_fiado_detalle(request, cuenta_id):
         })
     except CuentaFiado.DoesNotExist:
         return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})
+
+# ============================================================
+# ELIMINAR DEUDA VIEJA DESDE CTA. CTE. - 01/12/2026
+# ============================================================
+@login_required
+@csrf_exempt
+def api_fiado_eliminar(request):
+    # Elimina una DEUDA VIEJA como si nunca se hubiera cargado.
+    # Borra: pagos + sus movimientos de caja + la cuenta.
+    # NO toca Ventas ni stock, porque la deuda vieja nunca tuvo venta.
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
+    try:
+        d = json.loads(request.body)
+        cuenta_id = d.get('cuenta_id') or d.get('id')
+        if not cuenta_id:
+            return JsonResponse({'ok': False, 'error': 'Falta cuenta_id'})
+        try:
+            cuenta = CuentaFiado.objects.select_related('cliente', 'venta').get(id=cuenta_id)
+        except CuentaFiado.DoesNotExist:
+            return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
+
+        # Si es de una venta, NO se borra desde aca.
+        if cuenta.venta is not None:
+            return JsonResponse({'ok': False, 'error': f"Esta cuenta es de la venta {cuenta.venta.codigo}. Borra la venta desde Ventas para borrar todo junto."})
+
+        with transaction.atomic():
+            pagos = list(PagoFiado.objects.select_related('movimiento_caja').filter(cuenta=cuenta))
+            caja_borrada = 0
+            total_pagos_borrados = 0
+            for pago in pagos:
+                total_pagos_borrados += float(pago.monto or 0)
+                mov = getattr(pago, 'movimiento_caja', None)
+                if mov:
+                    caja_borrada += 1
+                    mov.delete()
+                pago.delete()
+
+            cliente_nombre = cuenta.cliente.nombre
+            monto_total = float(cuenta.monto_total or 0)
+            cuenta.delete()
+            _log_accion(request, f"Elimino deuda vieja fiado {cliente_nombre} total {monto_total} pagos borrados {len(pagos)} (${total_pagos_borrados:,.0f}) caja borrada {caja_borrada}")
+
+        return JsonResponse({
+            'ok': True,
+            'cliente': cliente_nombre,
+            'total': monto_total,
+            'pagos_borrados': len(pagos),
+            'caja_descontada': total_pagos_borrados,
+            'mensaje': f"Deuda vieja de {cliente_nombre} eliminada. Caja descontada: ${total_pagos_borrados:,.0f}."
+        })
     except Exception as e:
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)})

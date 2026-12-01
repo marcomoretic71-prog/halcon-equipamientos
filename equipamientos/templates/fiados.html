@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>HALCON - Fiados</title>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>HALCON - Cta. Cte.</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="icon" href="/static/logo_halcon_circular.png">
 {% load formato %}
@@ -29,7 +29,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 <a href="/presupuestos/" class="tab">📄 Presupuestos</a>
 <a href="/ventas/" class="tab" style="background:#4ade8020;color:#4ade80;border:1px solid #4ade8030">💰 Ventas</a>
 <a href="/caja/" class="tab" style="background:#FFD60020;color:#FFD600;border:1px solid #FFD60040;font-weight:700">📒 CAJA</a>
-<a href="/fiados/" class="tab-active">📒 Fiados</a>
+<a href="/fiados/" class="tab-active">📒 Cta. Cte.</a>
+<a href="/fiados/" class="tab">📒 Fiados</a>
 </div></div><button onclick="abrirSaldoInicial()" class="btn-yellow">+ Cargar deuda vieja</button>
 </nav>
 <div class="container-fluid p-4">
@@ -41,7 +42,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 
 <div class="card-dark">
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h6 class="mb-0">📒 Fiados - Cuenta Corriente</h6>
+    <h6 class="mb-0">📒 Cta. Cte. - Cuenta Corriente</h6>
     <div class="d-flex gap-2 align-items-center">
       <a href="/fiados/?filtro=pendientes" class="{% if filtro == 'pendientes' %}tab-active{% else %}tab{% endif %}">Pendientes</a>
       <a href="/fiados/?filtro=canceladas" class="{% if filtro == 'canceladas' %}tab-active{% else %}tab{% endif %}">Canceladas</a>
@@ -77,6 +78,9 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
               <span class="badge-pago badge-ok">✅ Cancelada</span>
             {% endif %}
             <button onclick="verDetalle({{c.id}})" style="font-size:10px;background:#2a2a2a;color:#fff;border:1px solid #333;border-radius:10px;padding:4px 10px;font-weight:700">Ver pagos</button>
+            {% if not c.venta %}
+            <button onclick="eliminarFiado({{c.id}}, '{{c.cliente.nombre|escapejs}}', {{c.monto_total}}, {{c.pagado}})" style="font-size:10px;background:#ff4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:700">🗑️ Eliminar</button>
+            {% endif %}
           </td>
         </tr>
         {% empty %}
@@ -150,6 +154,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 <script>
 let saldoActual = 0;
 function fmtARS(n){ return '$' + Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0, maximumFractionDigits:0}); }
+function getCookie(name){ let v = null; if(document.cookie){ document.cookie.split(';').forEach(c => { c = c.trim(); if(c.startsWith(name + '=')) v = decodeURIComponent(c.slice(name.length + 1)); }); } return v; }
 function abrirPago(id, nombre, saldo){
   saldoActual = saldo;
   document.getElementById('pago_cuenta_id').value = id;
@@ -203,6 +208,24 @@ async function verDetalle(id){
     box.innerHTML = '<b class="small">Pagos:</b>' + d.pagos.map(p => `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #1e1e1e;font-size:12px"><span style="color:#888">${p.fecha} - ${p.forma_pago}${p.nota ? ' - ' + p.nota : ''}</span><b>${fmtARS(p.monto)}</b></div>`).join('');
   }
   document.getElementById('modalDetalle').style.display = 'flex';
+}
+async function eliminarFiado(cuentaId, cliente, total, pagado) {
+  const ok1 = confirm(`¿Eliminar la deuda vieja de ${cliente}?\n\nTotal: $${Number(total).toLocaleString('es-AR')}\nPagado: $${Number(pagado).toLocaleString('es-AR')}\n\nSe van a borrar la cuenta, los pagos y se va a descontar de Caja $${Number(pagado).toLocaleString('es-AR')}.\n\nComo si nunca se hubiera cargado.`);
+  if (!ok1) return;
+  const ok2 = confirm(`Última confirmación.\n\n¿Seguro que querés borrar la deuda vieja de ${cliente}? No se puede deshacer.`);
+  if (!ok2) return;
+  const r = await fetch('/api/fiado/eliminar/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+    body: JSON.stringify({cuenta_id: cuentaId})
+  });
+  const data = await r.json();
+  if (data.ok) {
+    alert(data.mensaje);
+    location.reload();
+  } else {
+    alert('No se pudo borrar: ' + (data.error || 'Error'));
+  }
 }
 </script>
 </body></html>

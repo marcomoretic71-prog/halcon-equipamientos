@@ -50,10 +50,11 @@ urlpatterns = [
     path('api/fiado/pago/', views.api_fiado_pago, name='api_fiado_pago'),
     path('api/fiado/saldo_inicial/', views.api_fiado_saldo_inicial, name='api_fiado_saldo_inicial'),
     path('api/fiado/detalle/<int:cuenta_id>/', views.api_fiado_detalle, name='api_fiado_detalle'),
+    path('api/fiado/eliminar/', views.api_fiado_eliminar, name='api_fiado_eliminar'),
     path('login/', views_super.login_view, name='login'),
     path('logout/', views_super.logout_view, name='logout'),
     path('super-admin/', views_super.super_admin_dashboard, name='super_admin'),
-    path('api/super/bloquear/', views_super.api_bloquear_empresa, name='api_bloquear_empresa'),
+    path('api/super/bloquear/', views_super.api_bloquear_empresa, name='api_bloqueo_global'),
     path('api/super/bloqueo-global/', views_super.api_bloqueo_global, name='api_bloqueo_global'),
     path('api/cambiar-password/', views.api_cambiar_password, name='cambiar_password'),
 ]
