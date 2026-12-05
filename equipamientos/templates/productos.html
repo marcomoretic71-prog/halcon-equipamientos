@@ -29,8 +29,8 @@
     <button onclick="abrirModalProducto()" class="bg-[#facc15] text-black font-bold px-5 py-2.5 rounded-full text-sm">+ Nuevo Producto</button>
   </div>
 </nav>
-<div class="max-w-7xl mx-auto p-4 md:p-6">
-  <div class="bg-[#151515] border border-[#262626] rounded-2xl p-4 md:p-5">
+<div class="w-full max-w-none mx-auto p-3 md:p-4 lg:p-5">
+  <div class="bg-[#151515] border border-[#262626] rounded-2xl p-4 md:p-5 w-full">
     <div class="flex items-center justify-between mb-3">
       <h2 class="text-sm text-zinc-400">📦 Catálogo - <span id="result-count">0</span> productos | <span id="result-count2">0</span> filtrados <span id="badge-cat" class="ml-2 bg-[#1a1a1a] border border-[#333] px-2 py-0.5 rounded-full text-xs">TODOS</span></h2>
       <div class="flex gap-2">
@@ -62,7 +62,7 @@
       <input id="busc" autocomplete="off" placeholder="🔍 Buscar por código, nombre o código de barras..." class="w-full bg-[#0a0a0a] border-2 border-[#2a2a2a] rounded-full px-5 py-3.5 text-sm outline-none focus:border-[#facc15] placeholder:text-zinc-600">
     </div>
   </div>
-  <div id="acordeones" class="flex flex-col gap-4 mt-6">
+  <div id="acordeones" class="flex flex-col gap-4 mt-6 w-full">
     <div class="text-center py-20 text-zinc-500 text-sm">Cargando productos...</div>
   </div>
 </div>
@@ -158,11 +158,11 @@ function renderAcordeones(data){
           <table class="w-full text-sm">
             <thead class="sticky top-0 bg-[#1e1e1e] text-xs text-zinc-500 uppercase z-10">
               <tr>
-                <th class="text-left p-3 w-32">Código</th>
+                <th class="text-left p-3 w-40">Código</th>
                 <th class="text-left p-3">Producto</th>
-                <th class="text-center p-3 w-36">Stock</th>
-                <th class="text-right p-3 w-40">Precio</th>
-                <th class="p-3 w-40 text-right">Acción</th>
+                <th class="text-center p-3 w-40">Stock</th>
+                <th class="text-right p-3 w-44">Precio</th>
+                <th class="p-3 w-48 text-right">Acción</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#1e1e1e]">
@@ -171,7 +171,7 @@ function renderAcordeones(data){
                 return `
                 <tr class="hover:bg-[#1e1e1e]/50">
                   <td class="p-3 text-zinc-500 font-mono text-xs">${p.codigo} ${p.barcode?`<div class="text-xs text-[#facc15]">${p.barcode}</div>`:''}</td>
-                  <td class="p-3 text-zinc-300"><div class="max-w- truncate" title="${p.nombre}">${p.nombre}</div><div class="text-xs text-zinc-500">${p.categoria}</div></td>
+                  <td class="p-3 text-zinc-300"><div class="truncate" title="${p.nombre}">${p.nombre}</div><div class="text-xs text-zinc-500">${p.categoria}</div></td>
                   <td class="p-2">
                     <div class="flex items-center justify-center gap-1">
                       <button onclick="cambiarStockProducto(${p.id}, -1)" class="w-7 h-7 rounded-full bg-[#222] border border-[#333] text-white hover:bg-[#333] font-bold flex items-center justify-center">−</button>
