@@ -25,6 +25,12 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 .vend-halcon{background:#FFD600;color:#000}
 .vend-diaz{background:#60a5fa;color:#000}
 .vend-ninguno{color:#666;font-size:11px}
+/* ALMANAQUE - cuadro amarillo */
+.fecha-hoy{text-align:center;line-height:1}
+.fecha-hoy .etiqueta{font-size:12px;font-weight:800;letter-spacing:2px}
+.fecha-hoy .dia{font-size:72px;font-weight:900;line-height:0.95;letter-spacing:-2px}
+.fecha-hoy .mes{font-size:20px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.fecha-hoy .anio{font-size:16px;font-weight:700;opacity:0.7;letter-spacing:2px}
 </style></head><body>
 <nav class="navbar px-4 py-3 d-flex justify-content-between align-items-center">
 <div class="d-flex align-items-center gap-3">
@@ -42,7 +48,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 </nav>
 <div class="container-fluid p-4">
 <div class="row g-3 mb-3">
-<div class="col-md-3"><div class="kpi-yellow"><small>TOTAL VENDIDO REAL</small><h2 class="mt-2 fw-bold">{{total_acum|ars}}</h2><small>{{count_total}} ventas reales</small></div></div>
+<div class="col-md-3"><div class="kpi-yellow"><div class="fecha-hoy"><div class="etiqueta">📅 HOY ES</div><div class="dia" id="dia-hoy">--</div><div class="mes" id="mes-hoy">---</div><div class="anio" id="anio-hoy">----</div></div></div></div>
 <div class="col-md-3"><div class="card-dark"><small class="text-secondary">VENTAS DE {{ nombre_mes|upper }}</small><h2 class="mt-2">{{total_mes|ars}}</h2><small class="text-warning">{{count_mes}} ventas</small></div></div>
 <div class="col-md-3"><div class="card-dark"><small class="text-secondary">TICKET PROMEDIO VENTA</small><h2 class="mt-2">{{ticket_prom|ars}}</h2><small class="text-secondary">promedio por venta</small></div></div>
 <div class="col-md-3">
@@ -219,5 +225,7 @@ function actualizarTotalDescuento(){ let pct = parseFloat(document.getElementByI
 function confirmarVentaPresupuesto(){ let codigo=document.getElementById('vender_codigo').value; let vendedor=document.getElementById('vender_vendedor').value; let pago=document.getElementById('vender_forma').value; let desc = parseFloat(document.getElementById('vender_descuento').value||0); if(isNaN(desc)) desc=0; if(desc<0) desc=0; if(desc>100) desc=100; fetch('/api/convertir_a_venta/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo_presupuesto:codigo,forma_pago:pago,vendedor:vendedor,descuento_porcentaje:desc})}).then(r=>r.json()).then(d=>{ if(d.ok){ alert('Venta '+d.codigo_venta+' creada - '+(vendedor=='DIAZ'?'Electromecánica Diaz':'Halcon Equipamientos') + (desc>0 ? ' | Descuento '+desc+'%' : '')); location.reload(); } else alert('Error: '+d.error); }); }
 function abrirModalCaja(tipo){document.getElementById('caja_tipo').value=tipo; document.getElementById('modalCaja').style.display='flex'; let t=document.getElementById('modalCajaTitulo'); let b=document.getElementById('btnGuardarCaja'); if(tipo=='EGRESO'){ t.innerHTML='➖ Nuevo Gasto'; t.style.color='#ef4444'; b.style.background='#ef4444'; b.style.color='#fff'; b.innerText='Guardar Gasto'; } else { t.innerHTML='➕ Ingreso Manual'; t.style.color='#22c55e'; b.style.background='#22c55e'; b.style.color='#000'; b.innerText='Guardar Ingreso'; } document.getElementById('caja_concepto').value=''; document.getElementById('caja_monto').value='';}
 function guardarMovimientoCaja(){let tipo=document.getElementById('caja_tipo').value; let concepto=document.getElementById('caja_concepto').value; let monto=document.getElementById('caja_monto').value; let forma=document.getElementById('caja_forma').value; if(!concepto||!monto) return alert('Completa concepto y monto'); fetch('/api/caja_movimiento/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:tipo,concepto:concepto,monto:monto,forma_pago:forma})}).then(r=>r.json()).then(d=>{ if(d.ok) location.reload(); else alert('Error: '+d.error); });}
+// ALMANAQUE - fecha de hoy sola
+(function(){ var hoy = new Date(); var dia = hoy.getDate(); var mes = hoy.toLocaleDateString('es-AR',{month:'long'}).toUpperCase(); var anio = hoy.getFullYear(); document.getElementById('dia-hoy').textContent = dia; document.getElementById('mes-hoy').textContent = mes; document.getElementById('anio-hoy').textContent = anio; })();
 </script>
 </body></html>
