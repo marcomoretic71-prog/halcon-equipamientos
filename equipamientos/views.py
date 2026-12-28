@@ -25,10 +25,16 @@ DATOS_EMPRESA = {
 }
 
 def _log_accion(request, accion):
+    # FIX 28/12: el texto se recorta a 190 caracteres y se guarda en su
+    # propia transaccion. Antes, si el texto era muy largo (ej. venta
+    # VEN-DA08 con 5 productos), Postgres daba error adentro de la
+    # transaccion del borrado y se deshacia TODO: no se borraba la
+    # venta ni se devolvia el stock, pero el cartel decia OK igual.
     try:
         ip = request.META.get('REMOTE_ADDR')
         user = request.user.username if request.user.is_authenticated else 'anon'
-        RegistroAcceso.objects.create(usuario=user, accion=accion, ip=ip)
+        with transaction.atomic():
+            RegistroAcceso.objects.create(usuario=user, accion=str(accion)[:190], ip=ip)
     except:
         pass
 
@@ -57,22 +63,14 @@ def dashboard(request):
     hace_30 = hoy - timedelta(days=30)
     ventas_qs = Venta.objects.select_related('cliente').order_by('-fecha_venta')
     ventas_recientes = ventas_qs[:15]
-    # FIX 11/11: En Inicio solo mostrar presupuestos PENDIENTES de vender.
-    # Cuando se vende, desaparece de aca pero queda en Presupuestos con ✅ VEN-XXXX
     presupuestos = Presupuesto.objects.select_related('cliente').exclude(id__in=Venta.objects.filter(presupuesto__isnull=False).values_list('presupuesto_id', flat=True)).order_by('-creado')[:10]
-    # FIX 09/11: Presupuesto NUNCA cuenta como venta ni como caja.
-    # Solo Venta suma a total_acum / total_mes / count. Si no hay ventas, queda en 0.
     total_acum = ventas_qs.aggregate(Sum('total'))['total__sum'] or 0
-    # FIX 01/12: VENTAS DEL MES CALENDARIO - el 1ro vuelve a 0 solo.
-    # Antes era ultimos 30 dias (hace_30) y por eso el 01/12 seguia sumando noviembre.
-    # Ahora filtra por año y mes actual. NO toca caja, NO borra ventas, NO toca total_acum.
     total_mes = ventas_qs.filter(fecha_venta__year=hoy.year, fecha_venta__month=hoy.month).aggregate(Sum('total'))['total__sum'] or 0
     count_mes = ventas_qs.filter(fecha_venta__year=hoy.year, fecha_venta__month=hoy.month).count()
     MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
     nombre_mes = MESES[hoy.month]
     count_total = ventas_qs.count()
     ticket_prom = total_acum / count_total if count_total else 0
-    # Top 5 solo de ventas reales, no de presupuestos
     top_productos = ItemVenta.objects.values('producto__codigo','producto__nombre').annotate(veces=Count('id')).order_by('-veces')[:5]
     try:
         stock_bajo = Producto.objects.filter(stock__lte=3).order_by('stock')[:10]
@@ -478,7 +476,6 @@ def api_convertir_a_venta(request):
                 prod.save()
             venta.stock_descontado = True
             venta.save()
-            # FIADO 01/12: si es CUENTA_CORRIENTE NO entra a caja, crea deuda.
             if _es_fiado(forma_pago):
                 _crear_cuenta_fiado(venta)
                 _log_accion(request, f"Convirtio presupuesto {pres.codigo} a venta FIADO {codigo_venta} total {venta.total} vendedor {vendedor} - NO entra a caja hasta que pague")
@@ -561,7 +558,6 @@ def api_venta_directa(request):
                         cantidad=int(it.get('cantidad',1)),
                         precio=float(it.get('precio',0))
                     )
-        # FIADO 01/12: si es CUENTA_CORRIENTE NO entra a caja, crea deuda.
         if _es_fiado(forma_pago):
             _crear_cuenta_fiado(venta)
             _log_accion(request, f"Venta directa FIADO {codigo} cliente {cliente.nombre} total {venta.total} vendedor {vendedor} - NO entra a caja hasta que pague")
@@ -694,8 +690,8 @@ def pdf_presupuesto(request, codigo):
     p.setFont("Helvetica-Bold", 12)
     p.drawRightString(550, y, f"TOTAL: ${float(pres.total):,.0f}")
     y -= 45
+    p.setFillColorRGB(0.08,0.08,0.08)
     p.setFont("Helvetica-Bold", 9)
-    p.setFillColorRGB(0,0,0)
     p.drawString(40, y, f"Condiciones: {d['condiciones']}")
     y -= 14
     p.setFont("Helvetica", 8.5)
@@ -852,7 +848,7 @@ def api_importar_lista_excel(request):
                 management.call_command('backup_postgres', tipo='MANUAL')
                 print("✅ Backup automático antes de importar Excel creado")
         except Exception as e:
-            print(f"⚠ Backup automático falló pero seguimos con import: {e}")
+            print(f"⚠️ Backup automático falló pero seguimos con import: {e}")
         if request.content_type == 'application/json':
             data = json.loads(request.body)
             items = data.get('items', [])
@@ -1044,10 +1040,6 @@ def api_eliminar_venta(request):
             venta = Venta.objects.select_related('cliente').get(id=venta_id)
         except Venta.DoesNotExist:
             return JsonResponse({'ok': False, 'error': 'Venta no existe'})
-        # FIX 01/12: Ahora SI deja borrar venta con fiado, igual que las otras.
-        # Antes frenaba si ya tenia pagos. Ahora borra todo junto en una sola transaccion:
-        # 1) pagos de fiado + sus movimientos de caja, 2) stock devuelto, 3) caja de la venta, 4) cuenta fiado, 5) venta.
-        # Queda como si la venta nunca hubiera existido.
         with transaction.atomic():
             cuenta_fiado = CuentaFiado.objects.filter(venta=venta).first()
             pagos_fiado = []
@@ -1449,9 +1441,6 @@ def pdf_ventas_mes(request, mes):
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)}, status=500)
 
-# ============================================================
-# FIADOS - 01/12/2026
-# ============================================================
 @login_required
 def fiados_view(request):
     filtro = request.GET.get('filtro', 'pendientes')
@@ -1477,7 +1466,6 @@ def fiados_view(request):
 @login_required
 @csrf_exempt
 def api_fiado_pago(request):
-    # Pago parcial o total: baja deuda Y entra a caja.
     if request.method != 'POST':
         return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
     try:
@@ -1525,7 +1513,6 @@ def api_fiado_pago(request):
 @login_required
 @csrf_exempt
 def api_fiado_saldo_inicial(request):
-    # Cargar deuda vieja del cuaderno: SOLO deuda, NO crea venta, NO toca caja.
     if request.method != 'POST':
         return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
     try:
@@ -1588,15 +1575,9 @@ def api_fiado_detalle(request, cuenta_id):
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)})
 
-# ============================================================
-# ELIMINAR DEUDA VIEJA DESDE CTA. CTE. - 01/12/2026
-# ============================================================
 @login_required
 @csrf_exempt
 def api_fiado_eliminar(request):
-    # Elimina una DEUDA VIEJA como si nunca se hubiera cargado.
-    # Borra: pagos + sus movimientos de caja + la cuenta.
-    # NO toca Ventas ni stock, porque la deuda vieja nunca tuvo venta.
     if request.method != 'POST':
         return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
     try:
@@ -1608,11 +1589,8 @@ def api_fiado_eliminar(request):
             cuenta = CuentaFiado.objects.select_related('cliente', 'venta').get(id=cuenta_id)
         except CuentaFiado.DoesNotExist:
             return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
-
-        # Si es de una venta, NO se borra desde aca.
         if cuenta.venta is not None:
             return JsonResponse({'ok': False, 'error': f"Esta cuenta es de la venta {cuenta.venta.codigo}. Borra la venta desde Ventas para borrar todo junto."})
-
         with transaction.atomic():
             pagos = list(PagoFiado.objects.select_related('movimiento_caja').filter(cuenta=cuenta))
             caja_borrada = 0
@@ -1624,12 +1602,10 @@ def api_fiado_eliminar(request):
                     caja_borrada += 1
                     mov.delete()
                 pago.delete()
-
             cliente_nombre = cuenta.cliente.nombre
             monto_total = float(cuenta.monto_total or 0)
             cuenta.delete()
             _log_accion(request, f"Elimino deuda vieja fiado {cliente_nombre} total {monto_total} pagos borrados {len(pagos)} (${total_pagos_borrados:,.0f}) caja borrada {caja_borrada}")
-
         return JsonResponse({
             'ok': True,
             'cliente': cliente_nombre,
