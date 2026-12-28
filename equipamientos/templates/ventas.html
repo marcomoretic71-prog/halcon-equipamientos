@@ -90,7 +90,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
           <td>{% if v.forma_pago == 'EFECTIVO' %}<span class="badge-pago pago-efectivo">💵 Efectivo</span>{% elif v.forma_pago == 'TRANSFERENCIA' %}<span class="badge-pago pago-transferencia">🏦 Transferencia</span>{% elif v.forma_pago == 'TARJETA' %}<span class="badge-pago pago-tarjeta">💳 Tarjeta</span>{% elif v.forma_pago == 'CHEQUE' %}<span class="badge-pago pago-cheque">🧾 Cheque</span>{% elif v.forma_pago == 'ECHEQ' %}<span class="badge-pago pago-echeq">📱 EcheQ</span>{% elif v.forma_pago == 'CUENTA_CORRIENTE' %}<span class="badge-pago pago-cuenta">📒 Cta.Cte</span>{% else %}<span class="badge-pago" style="background:#2a2a2a;color:#888">{{v.forma_pago}}</span>{% endif %}{% if v.descuento_porcentaje %}<span style="background:#4ade80;color:#000;border-radius:20px;padding:2px 6px;font-size:9px;margin-left:4px">-{{v.descuento_porcentaje}}%</span>{% endif %}</td>
           <td>{% if v.vendedor == 'HALCON' %}<span style="background:#FFD600;color:#000;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800">🦅 Halcon Equip.</span>{% elif v.vendedor == 'DIAZ' %}<span style="background:#60a5fa;color:#000;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800">🔧 Elect. Diaz</span>{% else %}<span style="color:#666;font-size:11px">—</span>{% endif %}</td>
           <td class="text-end"><b style="color:#fff">{{v.total|ars}}</b>{% if v.descuento_monto %}<br><small style="color:#888;text-decoration:line-through">{{v.total_original|ars}}</small>{% endif %}</td>
-          <td><div class="d-flex gap-1"><button onclick="verDetalleVenta({{v.id}})" class="btn-ver">👁 Ver</button><button onclick="eliminarVenta({{v.id}}, '{{v.codigo}}', '{{v.total|ars}}')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:10px;font-weight:800">🗑 Borrar</button></div></td>
+          <td><div class="d-flex gap-1"><button onclick="verDetalleVenta({{v.id}})" class="btn-ver">👁 Ver</button><button onclick="imprimirVenta('{{v.codigo}}')" title="Imprimir comprobante A4" style="background:#60a5fa;color:#000;border:none;border-radius:8px;padding:5px 10px;font-size:10px;font-weight:800;cursor:pointer">🖨 Imprimir</button><button onclick="eliminarVenta({{v.id}}, '{{v.codigo}}', '{{v.total|ars}}')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:10px;font-weight:800">🗑 Borrar</button></div></td>
         </tr>
         {% empty %}<tr><td colspan="7" class="text-center py-5">No hay ventas</td></tr>{% endfor %}
       </tbody>
@@ -146,7 +146,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
       <div id="det_original_row" class="d-flex justify-content-between py-1"><span style="color:#888;font-size:12px">Total original (sin descuento)</span><span id="det_original" style="color:#888;text-decoration:line-through;font-size:13px"></span></div>
     </div>
     <div class="detalle-total-box d-flex justify-content-between align-items-center"><span style="font-size:13px;letter-spacing:1px">TOTAL FINAL</span><span id="det_total"></span></div>
-    <button onclick="cerrarDetalleVenta()" style="width:100%;background:#222;color:#fff;font-weight:800;border:1px solid #333;border-radius:12px;padding:12px;margin-top:14px">Cerrar</button>
+    <button onclick="imprimirVenta(document.getElementById('det_codigo').textContent.trim())" style="width:100%;background:#60a5fa;color:#000;font-weight:900;border:none;border-radius:12px;padding:12px;margin-top:14px">🖨 IMPRIMIR COMPROBANTE A4</button>
+    <button onclick="cerrarDetalleVenta()" style="width:100%;background:#222;color:#fff;font-weight:800;border:1px solid #333;border-radius:12px;padding:12px;margin-top:8px">Cerrar</button>
   </div>
 </div>
 <div id="modalVentaDirecta" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:20px">
@@ -226,6 +227,10 @@ function fmtARS(n){ n = parseFloat(n)||0; return '$ ' + n.toLocaleString('es-AR'
 function etiquetaPago(p){
   var m = {'EFECTIVO':'💵 Efectivo','TRANSFERENCIA':'🏦 Transferencia','TARJETA':'💳 Tarjeta','CHEQUE':'🧾 Cheque','ECHEQ':'📱 EcheQ','CUENTA_CORRIENTE':'📒 Cuenta Corriente'};
   return m[p] || p || '';
+}
+function imprimirVenta(codigo){
+  if(!codigo){ alert('No se encontró el código de la venta'); return; }
+  window.open('/venta/pdf/' + codigo + '/', '_blank');
 }
 function verDetalleVenta(id){
   try{
@@ -414,7 +419,20 @@ function guardarVentaDirecta(){
     items:carritoDirecta.map(i=>({id:i.id,codigo:i.codigo,nombre:i.nombre,cantidad:i.cantidad,precio:i.precio,es_manual:!!i.es_manual,nombre_manual:i.nombre_manual||i.nombre}))
   };
   if(!confirm('¿Confirmar venta por $'+calc.total_final.toLocaleString('es-AR')+' a '+cliente+'? (Productos $'+calc.subtotal_productos+' - '+calc.descuento_porcentaje+'% = $'+calc.descuento_monto+' + $'+coloc+' instalación)')) return;
-  fetch('/api/venta_directa/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>r.json()).then(d=>{ if(d.ok){ alert('✅ Venta '+d.codigo+' creada.'); location.reload(); } else alert('Error: '+d.error); });
+  let ventanaPDF = window.open('', '_blank');
+  fetch('/api/venta_directa/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>r.json()).then(d=>{
+    if(d.ok){
+      if(ventanaPDF){ ventanaPDF.location = '/venta/pdf/' + d.codigo + '/'; }
+      alert('✅ Venta '+d.codigo+' creada. Se abrió el comprobante para imprimir.');
+      location.reload();
+    } else {
+      if(ventanaPDF) ventanaPDF.close();
+      alert('Error: '+d.error);
+    }
+  }).catch(err=>{
+    if(ventanaPDF) ventanaPDF.close();
+    alert('Error de red: '+err);
+  });
 }
 document.getElementById('vd_barcode').addEventListener('keydown', function(e){
   if(e.key==='Enter'){

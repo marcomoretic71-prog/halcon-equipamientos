@@ -1708,3 +1708,143 @@ def api_fiado_eliminar(request):
     except Exception as e:
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)})
+
+        @login_required
+def pdf_venta(request, codigo):
+    try:
+        venta = Venta.objects.select_related('cliente').prefetch_related('items__producto').get(codigo=str(codigo).strip().upper())
+    except Venta.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Venta no encontrada'}, status=404)
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="{venta.codigo}.pdf"'
+    p = canvas.Canvas(response, pagesize=A4)
+    w, h = A4
+    d = DATOS_EMPRESA
+    p.setFillColorRGB(0.08,0.08,0.08)
+    p.rect(0, h-120, w, 120, fill=1, stroke=0)
+    try:
+        logo_path = os.path.join(settings.BASE_DIR, 'equipamientos', 'static', 'logo_halcon_circular.png')
+        if os.path.exists(logo_path):
+            p.drawImage(ImageReader(logo_path), 35, h-95, width=65, height=65, mask='auto')
+    except: pass
+    p.setFillColorRGB(1,1,1)
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(115, h-38, "HALCÓN EQUIPAMIENTOS")
+    p.setFont("Helvetica", 9)
+    p.setFillColorRGB(0.9,0.9,0.9)
+    p.drawString(115, h-52, f"{d['direccion']}")
+    p.drawString(115, h-64, f"WhatsApp: {d['whatsapp']}")
+    p.drawString(115, h-76, f"Instagram: @{d['instagram']}")
+    p.setFillColorRGB(1,0.84,0)
+    p.setFont("Helvetica-Bold", 11)
+    p.drawRightString(w-35, h-40, "COMPROBANTE DE VENTA")
+    p.setFillColorRGB(1,1,1)
+    p.setFont("Helvetica-Bold", 15)
+    p.drawRightString(w-35, h-56, f"{venta.codigo}")
+    p.setFont("Helvetica", 9)
+    p.setFillColorRGB(0.8,0.8,0.8)
+    fecha_txt = venta.fecha_venta.strftime('%d/%m/%Y %H:%M') if getattr(venta, 'fecha_venta', None) else ''
+    p.drawRightString(w-35, h-70, fecha_txt)
+    p.setFillColorRGB(0.13,0.13,0.13)
+    p.roundRect(40, h-185, w-80, 55, 10, fill=1, stroke=0)
+    p.setFillColorRGB(1,0.55,0)
+    p.rect(40, h-185, 4, 55, fill=1, stroke=0)
+    p.setFillColorRGB(1,1,1)
+    p.setFont("Helvetica-Bold", 11)
+    cliente_nombre = venta.cliente.nombre if venta.cliente else ''
+    cliente_tel = (venta.cliente.telefono or '') if venta.cliente else ''
+    p.drawString(60, h-160, f"CLIENTE: {cliente_nombre.upper()}")
+    p.setFont("Helvetica", 9.5)
+    p.drawString(60, h-175, f"Tel: {cliente_tel} | Vehículo: {venta.vehiculo or ''}")
+    y = h-225
+    p.setFillColorRGB(1,0.84,0)
+    p.rect(40, y-6, w-80, 22, fill=1, stroke=0)
+    p.setFillColorRGB(0,0,0)
+    p.setFont("Helvetica-Bold", 9)
+    p.drawString(45, y+2, "CODIGO")
+    p.drawString(120, y+2, "PRODUCTO")
+    p.drawString(380, y+2, "CANT")
+    p.drawString(420, y+2, "P.UNIT")
+    p.drawString(490, y+2, "SUBTOTAL")
+    y -= 25
+    subtotal_items = 0
+    for idx, it in enumerate(venta.items.all()):
+        if y < 170:
+            p.showPage()
+            y = h-50
+        if idx % 2 == 0:
+            p.setFillColorRGB(0.96,0.96,0.96)
+            p.rect(40, y-4, w-80, 16, fill=1, stroke=0)
+        p.setFillColorRGB(0,0,0)
+        p.setFont("Helvetica", 9)
+        if getattr(it, 'es_manual', False) or not it.producto:
+            codigo_item = "MANUAL"
+            nombre = (it.nombre_manual or 'MANUAL')[:52]
+        else:
+            codigo_item = it.producto.codigo[:14]
+            nombre = it.producto.nombre[:52]
+        precio_u = float(it.precio or 0)
+        cantidad = int(it.cantidad or 1)
+        subtotal_items += precio_u * cantidad
+        p.drawString(45, y, codigo_item)
+        p.drawString(120, y, nombre)
+        p.drawCentredString(390, y, str(cantidad))
+        p.drawRightString(460, y, f"${precio_u:,.0f}")
+        p.drawRightString(560, y, f"${precio_u * cantidad:,.0f}")
+        y -= 16
+    colocacion = float(venta.colocacion or 0)
+    descuento_monto = float(getattr(venta, 'descuento_monto', 0) or 0)
+    descuento_pct = float(getattr(venta, 'descuento_porcentaje', 0) or 0)
+    subtotal = float(getattr(venta, 'subtotal_productos', 0) or 0)
+    if subtotal <= 0:
+        subtotal = subtotal_items
+    y -= 12
+    p.setStrokeColorRGB(0.8,0.8,0.8)
+    p.line(340, y, w-40, y)
+    y -= 18
+    p.setFont("Helvetica", 10)
+    p.setFillColorRGB(0,0,0)
+    p.drawRightString(460, y, "Subtotal productos:")
+    p.drawRightString(560, y, f"${subtotal:,.0f}")
+    if descuento_monto > 0:
+        y -= 16
+        p.setFillColorRGB(0.8,0,0)
+        p.drawRightString(460, y, f"Descuento {descuento_pct:g}%:")
+        p.drawRightString(560, y, f"-${descuento_monto:,.0f}")
+        p.setFillColorRGB(0,0,0)
+    if colocacion > 0:
+        y -= 16
+        p.drawRightString(460, y, "Mano de obra / Instalación:")
+        p.drawRightString(560, y, f"${colocacion:,.0f}")
+    y -= 26
+    p.setFillColorRGB(1,0.84,0)
+    p.roundRect(360, y-8, 200, 30, 8, fill=1, stroke=0)
+    p.setFillColorRGB(0,0,0)
+    p.setFont("Helvetica-Bold", 12)
+    p.drawRightString(550, y, f"TOTAL: ${float(venta.total or 0):,.0f}")
+    y -= 45
+    formas = {
+        'EFECTIVO': 'Efectivo',
+        'TRANSFERENCIA': 'Transferencia',
+        'TARJETA': 'Tarjeta',
+        'CHEQUE': 'Cheque',
+        'ECHEQ': 'EcheQ',
+        'CUENTA_CORRIENTE': 'Cta. Cte.',
+    }
+    forma_txt = formas.get(str(venta.forma_pago or '').strip().upper(), str(venta.forma_pago or ''))
+    vendedor_txt = 'Electromecánica Díaz' if getattr(venta, 'vendedor', '') == 'DIAZ' else 'Halcón Equipamientos'
+    p.setFillColorRGB(0.08,0.08,0.08)
+    p.setFont("Helvetica-Bold", 9.5)
+    p.drawString(40, y, f"Forma de pago: {forma_txt}")
+    y -= 15
+    p.drawString(40, y, f"Vendedor: {vendedor_txt}")
+    y -= 15
+    p.setFont("Helvetica", 8.5)
+    p.setFillColorRGB(0.3,0.3,0.3)
+    p.drawString(40, y, f"Alias: {d['alias']} | {d['direccion']}")
+    p.setFont("Helvetica-Bold", 8)
+    p.setFillColorRGB(0.5,0.5,0.5)
+    p.drawCentredString(w/2, 40, d['footer'])
+    p.showPage()
+    p.save()
+    return response
