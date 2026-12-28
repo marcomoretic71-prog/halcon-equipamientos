@@ -1709,7 +1709,50 @@ def api_fiado_eliminar(request):
         import traceback; traceback.print_exc()
         return JsonResponse({'ok': False, 'error': str(e)})
 
-        @login_required
+@login_required
+@csrf_exempt
+def api_fiado_eliminar(request):
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
+    try:
+        d = json.loads(request.body)
+        cuenta_id = d.get('cuenta_id') or d.get('id')
+        if not cuenta_id:
+            return JsonResponse({'ok': False, 'error': 'Falta cuenta_id'})
+        try:
+            cuenta = CuentaFiado.objects.select_related('cliente', 'venta').get(id=cuenta_id)
+        except CuentaFiado.DoesNotExist:
+            return JsonResponse({'ok': False, 'error': 'Cuenta no existe'})
+        if cuenta.venta is not None:
+            return JsonResponse({'ok': False, 'error': f"Esta cuenta es de la venta {cuenta.venta.codigo}. Borra la venta desde Ventas para borrar todo junto."})
+        with transaction.atomic():
+            pagos = list(PagoFiado.objects.select_related('movimiento_caja').filter(cuenta=cuenta))
+            caja_borrada = 0
+            total_pagos_borrados = 0
+            for pago in pagos:
+                total_pagos_borrados += float(pago.monto or 0)
+                mov = getattr(pago, 'movimiento_caja', None)
+                if mov:
+                    caja_borrada += 1
+                    mov.delete()
+                pago.delete()
+            cliente_nombre = cuenta.cliente.nombre
+            monto_total = float(cuenta.monto_total or 0)
+            cuenta.delete()
+            _log_accion(request, f"Elimino deuda vieja fiado {cliente_nombre} total {monto_total} pagos borrados {len(pagos)} (${total_pagos_borrados:,.0f}) caja borrada {caja_borrada}")
+        return JsonResponse({
+            'ok': True,
+            'cliente': cliente_nombre,
+            'total': monto_total,
+            'pagos_borrados': len(pagos),
+            'caja_descontada': total_pagos_borrados,
+            'mensaje': f"Deuda vieja de {cliente_nombre} eliminada. Caja descontada: ${total_pagos_borrados:,.0f}."
+        })
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})
+
+@login_required
 def pdf_venta(request, codigo):
     try:
         venta = Venta.objects.select_related('cliente').prefetch_related('items__producto').get(codigo=str(codigo).strip().upper())
