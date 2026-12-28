@@ -25,11 +25,6 @@ DATOS_EMPRESA = {
 }
 
 def _log_accion(request, accion):
-    # FIX 28/12: el texto se recorta a 190 caracteres y se guarda en su
-    # propia transaccion. Antes, si el texto era muy largo (ej. venta
-    # VEN-DA08 con 5 productos), Postgres daba error adentro de la
-    # transaccion del borrado y se deshacia TODO: no se borraba la
-    # venta ni se devolvia el stock, pero el cartel decia OK igual.
     try:
         ip = request.META.get('REMOTE_ADDR')
         user = request.user.username if request.user.is_authenticated else 'anon'
@@ -38,12 +33,10 @@ def _log_accion(request, accion):
     except:
         pass
 
-# --- HELPER FIADOS 01/12/2026 ---
 def _es_fiado(forma_pago):
     return str(forma_pago or '').strip().upper() == 'CUENTA_CORRIENTE'
 
 def _crear_cuenta_fiado(venta):
-    # Crea deuda por el total de la venta. NO toca caja.
     cuenta, _ = CuentaFiado.objects.get_or_create(
         venta=venta,
         defaults={
@@ -58,7 +51,7 @@ def _crear_cuenta_fiado(venta):
     return cuenta
 
 @login_required
-def dashboard(request): 
+def dashboard(request):
     hoy = timezone.now()
     hace_30 = hoy - timedelta(days=30)
     ventas_qs = Venta.objects.select_related('cliente').order_by('-fecha_venta')
@@ -96,7 +89,7 @@ def dashboard(request):
     })
 
 @login_required
-def caja_view(request): 
+def caja_view(request):
     mes_param = request.GET.get('mes','')
     tipo_param = request.GET.get('tipo','')
     movimientos = MovimientoCaja.objects.all().order_by('-fecha')
@@ -354,6 +347,104 @@ def crear_presupuesto(request):
                 ItemPresupuesto.objects.create(presupuesto=pres, producto=prod, cantidad=it['cantidad'], precio=precio_item)
         return JsonResponse({'ok': True, 'codigo': codigo})
     return JsonResponse({'ok': False})
+
+@login_required
+def api_presupuesto_detalle(request, codigo):
+    try:
+        pres = Presupuesto.objects.select_related('cliente').prefetch_related('items__producto').get(codigo=str(codigo).strip().upper())
+    except Presupuesto.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Presupuesto no encontrado'})
+    if Venta.objects.filter(presupuesto=pres).exists():
+        return JsonResponse({'ok': False, 'error': 'Este presupuesto ya es una venta, no se puede editar'})
+    items = []
+    for it in pres.items.all():
+        if not it.producto:
+            continue
+        precio = getattr(it, 'precio_unitario', None) or getattr(it, 'precio', 0) or it.producto.precio
+        items.append({
+            'id': it.producto.id,
+            'codigo': it.producto.codigo,
+            'nombre': it.producto.nombre,
+            'cantidad': int(it.cantidad or 1),
+            'precio': float(precio),
+        })
+    return JsonResponse({
+        'ok': True,
+        'codigo': pres.codigo,
+        'cliente_nombre': pres.cliente.nombre if pres.cliente else '',
+        'telefono': (pres.cliente.telefono or '') if pres.cliente else '',
+        'vehiculo': pres.vehiculo or '',
+        'colocacion': float(pres.colocacion or 0),
+        'subtotal': float(pres.subtotal or 0),
+        'total': float(pres.total or 0),
+        'items': items,
+    })
+
+@login_required
+@csrf_exempt
+def api_editar_presupuesto(request):
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Metodo no permitido'})
+    try:
+        data = json.loads(request.body)
+        codigo = str(data.get('codigo') or '').strip().upper()
+        if not codigo:
+            return JsonResponse({'ok': False, 'error': 'Falta codigo de presupuesto'})
+        cliente_nombre = str(data.get('cliente_nombre', '') or '').strip()
+        if not cliente_nombre:
+            return JsonResponse({'ok': False, 'error': 'Falta cliente'})
+        items_data = data.get('items', []) or []
+        if len(items_data) == 0:
+            return JsonResponse({'ok': False, 'error': 'Agrega al menos un producto'})
+        try:
+            pres = Presupuesto.objects.select_related('cliente').get(codigo=codigo)
+        except Presupuesto.DoesNotExist:
+            return JsonResponse({'ok': False, 'error': f'Presupuesto {codigo} no existe'})
+        if Venta.objects.filter(presupuesto=pres).exists():
+            venta = Venta.objects.filter(presupuesto=pres).first()
+            return JsonResponse({'ok': False, 'error': f'No se puede editar {codigo} porque ya es la venta {venta.codigo}'})
+        with transaction.atomic():
+            cliente, _ = Cliente.objects.get_or_create(nombre=cliente_nombre, defaults={'telefono': data.get('telefono', '')})
+            if data.get('telefono'):
+                cliente.telefono = data.get('telefono')
+                cliente.save()
+            try:
+                colocacion = float(str(data.get('colocacion', 0) or 0).replace(',', '.'))
+            except:
+                colocacion = 0
+            subtotal = 0
+            items_limpios = []
+            for it in items_data:
+                prod = Producto.objects.get(id=it['id'])
+                cantidad = int(it.get('cantidad', 1) or 1)
+                if cantidad < 1:
+                    cantidad = 1
+                try:
+                    precio_item = float(str(it.get('precio', it.get('precio_unitario', prod.precio))).replace(',', '.'))
+                except:
+                    precio_item = float(prod.precio)
+                subtotal += precio_item * cantidad
+                items_limpios.append((prod, cantidad, precio_item))
+            total_viejo = float(pres.total or 0)
+            pres.cliente = cliente
+            pres.vehiculo = data.get('vehiculo', '') or ''
+            pres.colocacion = colocacion
+            pres.subtotal = subtotal
+            pres.total = subtotal + colocacion
+            pres.save()
+            ItemPresupuesto.objects.filter(presupuesto=pres).delete()
+            for prod, cantidad, precio_item in items_limpios:
+                try:
+                    ItemPresupuesto.objects.create(presupuesto=pres, producto=prod, cantidad=cantidad, precio=precio_item, precio_unitario=precio_item)
+                except TypeError:
+                    ItemPresupuesto.objects.create(presupuesto=pres, producto=prod, cantidad=cantidad, precio=precio_item)
+            _log_accion(request, f"Edito presupuesto {codigo} cliente {cliente.nombre} total {total_viejo} -> {pres.total} items {len(items_limpios)}")
+        return JsonResponse({'ok': True, 'codigo': codigo, 'total': float(pres.total)})
+    except Producto.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Uno de los productos no existe'})
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        return JsonResponse({'ok': False, 'error': str(e)})
 
 @login_required
 @csrf_exempt

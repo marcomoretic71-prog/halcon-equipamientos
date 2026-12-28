@@ -22,6 +22,7 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
       <a href="/presupuestos/" class="px-4 py-2 rounded-full text-sm bg-[#facc15] text-black font-bold">📄 Presupuestos</a>
       <a href="/ventas/" class="px-4 py-2 rounded-full text-sm bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/30 font-bold">💰 Ventas</a>
       <a href="/caja/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold">📒 CAJA</a>
+      <a href="/fiados/" class="px-4 py-2 rounded-full text-sm bg-[#facc15]/20 text-[#facc15] border border-[#facc15]/30 font-bold">📒 Cta. Cte.</a>
     </div>
   </div>
   <div class="flex gap-2">
@@ -30,7 +31,11 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
 </nav>
 <div class="max-w- mx-auto p-4">
   <div class="bg-[#151515] border border-[#262626] rounded- p-5">
-    <h2 class="font-bold text-sm mb-4">Crear Presupuesto Rápido</h2>
+    <h2 id="titulo_formulario" class="font-bold text-sm mb-4">Crear Presupuesto Rápido</h2>
+    <div id="banner_edicion" style="display:none" class="bg-[#facc15]/10 border border-[#facc15]/40 rounded- p-3 mb-4 text-sm text-[#facc15]">
+      ✏️ Estás editando el presupuesto <b id="banner_codigo"></b>. Se mantiene el mismo código, la fecha original y los precios que ya tenía. Solo cambia lo que modifiques.
+      <button onclick="cancelarEdicion()" class="ml-3 bg-[#222] border border-[#444] text-white px-3 py-1 rounded-full text-xs font-bold">Cancelar edición</button>
+    </div>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
       <input id="cliente" placeholder="Cliente *" class="bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm outline-none focus:border-[#facc15]">
       <input id="vehiculo" placeholder="Vehículo / Año" class="bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm outline-none focus:border-[#facc15]">
@@ -66,7 +71,7 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
     </div>
     <div class="flex justify-between items-center mt-6 pt-4 border-t border-[#222]">
       <div class="text- text-zinc-500">📍 Ruta 89 Km. Quimili, SGO • 📠 2983512672 / 3843400199 • 📷 @halcon_equipamientos</div>
-      <button onclick="crearPresupuesto()" class="bg-[#facc15] text-black font-black px-8 py-3 rounded-full text-sm hover:bg-yellow-300">Crear y Generar PDF</button>
+      <button id="btn_guardar" onclick="crearPresupuesto()" class="bg-[#facc15] text-black font-black px-8 py-3 rounded-full text-sm hover:bg-yellow-300">Crear y Generar PDF</button>
     </div>
   </div>
   <div class="bg-[#151515] border border-[#262626] rounded- p-5 mt-6">
@@ -89,7 +94,7 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
             <td class="p-2 text-right font-bold text-[#facc15]">${{ p.total|floatformat:0 }}</td>
             <td class="p-2 text-center">{% if p.venta %}<span class="bg-[#22c55e]/20 text-[#4ade80] px-2 py-1 rounded-full text- font-bold">✅ {{ p.venta.codigo }}</span>{% else %}<span class="bg-[#222] text-zinc-400 px-2 py-1 rounded-full text-">Pendiente</span>{% endif %}</td>
             <td class="p-2 text-right"><a href="/pdf/{{ p.codigo }}/" class="bg-white text-black px-3 py-1 rounded-full text- font-bold">PDF</a></td>
-            <td class="p-2 text-center whitespace-nowrap">{% if not p.venta %}<button onclick="venderPresupuesto('{{ p.codigo }}')" class="bg-[#22c55e] text-black px-3 py-1 rounded-full text- font-bold">💰 Vender</button> <button onclick="eliminarPresupuesto('{{ p.codigo }}', '{{ p.cliente.nombre|escapejs }}')" class="bg-red-600 text-white px-3 py-1 rounded-full text- font-bold">🗑️ Borrar</button>{% else %}<span class="text- text-[#4ade80]">{{ p.venta.forma_pago }}</span>{% endif %}</td>
+            <td class="p-2 text-center whitespace-nowrap">{% if not p.venta %}<button onclick="editarPresupuesto('{{ p.codigo }}')" class="bg-[#facc15] text-black px-3 py-1 rounded-full text- font-bold">✏️ Editar</button> <button onclick="venderPresupuesto('{{ p.codigo }}')" class="bg-[#22c55e] text-black px-3 py-1 rounded-full text- font-bold">💰 Vender</button> <button onclick="eliminarPresupuesto('{{ p.codigo }}', '{{ p.cliente.nombre|escapejs }}')" class="bg-red-600 text-white px-3 py-1 rounded-full text- font-bold">🗑 Borrar</button>{% else %}<span class="text- text-[#4ade80]">{{ p.venta.forma_pago }}</span>{% endif %}</td>
           </tr>
           {% empty %}
           <tr><td colspan="8" class="p-8 text-center text-zinc-500">Aún no hay presupuestos.</td></tr>
@@ -121,6 +126,7 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
 <script>
 let carrito = JSON.parse(localStorage.getItem('halcon_carrito')||'[]');
 let todosProductos = [];
+let editandoCodigo = null;
 async function cargarProductos(){
   let res = await fetch('/api/buscar_productos/?q=&cat=TODOS');
   todosProductos = await res.json();
@@ -136,7 +142,7 @@ function renderCarrito(){
   }
   let html = `<div class="text-left divide-y divide-[#222]">`;
   carrito.forEach((it, idx)=>{
-    html += `<div class="flex justify-between items-center py-2"><div><b class="text-xs">${it.codigo}</b> - <span class="text-xs">${it.nombre}</span> x${it.cant}</div><div class="flex gap-2 items-center"><span class="text-xs font-bold text-[#facc15]">${formatARS(it.precio*it.cant)}</span><button onclick="quitar(${idx})" class="w-6 h-6 rounded-full bg-[#222] text-red-400">✕</button></div></div>`;
+    html += `<div class="flex justify-between items-center py-2"><div><b class="text-xs">${it.codigo}</b> - <span class="text-xs">${it.nombre}</span></div><div class="flex gap-2 items-center"><button onclick="cambiarCant(${idx},-1)" class="w-6 h-6 rounded-full bg-[#222] text-white font-bold">−</button><span class="text-xs font-bold w-6 text-center">x${it.cant}</span><button onclick="cambiarCant(${idx},1)" class="w-6 h-6 rounded-full bg-[#222] text-white font-bold">+</button><span class="text-xs font-bold text-[#facc15]">${formatARS(it.precio*it.cant)}</span><button onclick="quitar(${idx})" class="w-6 h-6 rounded-full bg-[#222] text-red-400">✕</button></div></div>`;
   });
   html += `</div>`;
   div.innerHTML = html;
@@ -150,6 +156,12 @@ function actualizarTotales(){
   document.getElementById('total_final').textContent = formatARS(sub+inst);
 }
 function quitar(idx){ carrito.splice(idx,1); localStorage.setItem('halcon_carrito', JSON.stringify(carrito)); renderCarrito(); }
+function cambiarCant(idx, delta){
+  carrito[idx].cant += delta;
+  if(carrito[idx].cant < 1) carrito.splice(idx,1);
+  localStorage.setItem('halcon_carrito', JSON.stringify(carrito));
+  renderCarrito();
+}
 document.getElementById('colocacion').addEventListener('input', actualizarTotales);
 document.getElementById('buscador').addEventListener('input', (e)=>{
   let q = e.target.value.toLowerCase();
@@ -170,6 +182,41 @@ function agregar(id){
   document.getElementById('resultados').classList.add('hidden');
   renderCarrito();
 }
+async function editarPresupuesto(codigo){
+  try{
+    let res = await fetch('/api/presupuesto_detalle/' + codigo + '/');
+    let data = await res.json();
+    if(!data.ok){ alert('No se pudo cargar: ' + (data.error || 'Error')); return; }
+    editandoCodigo = data.codigo;
+    document.getElementById('cliente').value = data.cliente_nombre || '';
+    document.getElementById('vehiculo').value = data.vehiculo || '';
+    document.getElementById('telefono').value = data.telefono || '';
+    document.getElementById('colocacion').value = data.colocacion || 0;
+    carrito = data.items.map(it=>({id:it.id, codigo:it.codigo, nombre:it.nombre, precio:it.precio, cant:it.cantidad}));
+    localStorage.setItem('halcon_carrito', JSON.stringify(carrito));
+    document.getElementById('titulo_formulario').textContent = '✏️ Editando Presupuesto ' + data.codigo;
+    document.getElementById('banner_codigo').textContent = data.codigo;
+    document.getElementById('banner_edicion').style.display = 'block';
+    document.getElementById('btn_guardar').textContent = 'Guardar cambios y Generar PDF';
+    renderCarrito();
+    window.scrollTo({top:0, behavior:'smooth'});
+  } catch(e){
+    alert('Error de conexión al cargar ' + codigo);
+  }
+}
+function cancelarEdicion(){
+  editandoCodigo = null;
+  carrito = [];
+  localStorage.removeItem('halcon_carrito');
+  document.getElementById('cliente').value = '';
+  document.getElementById('vehiculo').value = '';
+  document.getElementById('telefono').value = '';
+  document.getElementById('colocacion').value = 0;
+  document.getElementById('titulo_formulario').textContent = 'Crear Presupuesto Rápido';
+  document.getElementById('banner_edicion').style.display = 'none';
+  document.getElementById('btn_guardar').textContent = 'Crear y Generar PDF';
+  renderCarrito();
+}
 async function crearPresupuesto(){
   let cliente = document.getElementById('cliente').value.trim();
   if(!cliente) return alert('Falta cliente');
@@ -177,6 +224,7 @@ async function crearPresupuesto(){
   let subtotal = carrito.reduce((s,it)=>s+it.precio*it.cant,0);
   let colocacion = parseFloat(document.getElementById('colocacion').value||0);
   let payload = {
+    codigo: editandoCodigo,
     cliente_nombre: cliente,
     vehiculo: document.getElementById('vehiculo').value,
     telefono: document.getElementById('telefono').value,
@@ -185,12 +233,13 @@ async function crearPresupuesto(){
     total: subtotal+colocacion,
     items: carrito.map(c=>({id:c.id,cantidad:c.cant,precio:c.precio}))
   };
-  let res = await fetch('/crear_presupuesto/', {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'}, body: JSON.stringify(payload)});
+  let url = editandoCodigo ? '/api/editar_presupuesto/' : '/crear_presupuesto/';
+  let res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'}, body: JSON.stringify(payload)});
   let data = await res.json();
   if(data.ok){
     localStorage.removeItem('halcon_carrito');
     window.location.href = '/pdf/'+data.codigo+'/';
-  } else alert('Error');
+  } else alert('Error: ' + (data.error || 'No se pudo guardar'));
 }
 function venderPresupuesto(codigo){
   document.getElementById('vender_pres_codigo').value = codigo;
