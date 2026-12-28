@@ -17,6 +17,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
 .pago-transferencia{background:rgba(96,165,250,0.15);color:#60a5fa;border-color:rgba(96,165,250,0.3)}
 .pago-tarjeta{background:rgba(250,204,21,0.15);color:#facc15;border-color:rgba(250,204,21,0.3)}
 .pago-cuenta{background:rgba(167,139,250,0.15);color:#a78bfa;border-color:rgba(167,139,250,0.3)}
+.pago-cheque{background:rgba(251,146,60,0.15);color:#fb923c;border-color:rgba(251,146,60,0.3)}
+.pago-echeq{background:rgba(45,212,191,0.15);color:#2dd4bf;border-color:rgba(45,212,191,0.3)}
 .modal-dark{background:#1c1c1c;border:1px solid #333;border-radius:20px}
 .input-dark{background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px 12px;width:100%}
 .input-dark:focus{outline:none;border-color:#FFD600}
@@ -85,7 +87,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
           <td><b onclick="verDetalleVenta({{v.id}})" class="codigo-venta" title="Ver detalle" style="font-family:monospace;color:#4ade80;font-size:11px">{{v.codigo}}</b></td>
           <td><b style="color:#fff;font-size:12px">{{v.cliente.nombre|truncatechars:22}}</b></td>
           <td style="font-size:11px">{{v.fecha_venta|date:"d/m/Y H:i"}}</td>
-          <td><span class="badge-pago pago-efectivo">{{v.forma_pago}}</span>{% if v.descuento_porcentaje %}<span style="background:#4ade80;color:#000;border-radius:20px;padding:2px 6px;font-size:9px;margin-left:4px">-{{v.descuento_porcentaje}}%</span>{% endif %}</td>
+          <td>{% if v.forma_pago == 'EFECTIVO' %}<span class="badge-pago pago-efectivo">💵 Efectivo</span>{% elif v.forma_pago == 'TRANSFERENCIA' %}<span class="badge-pago pago-transferencia">🏦 Transferencia</span>{% elif v.forma_pago == 'TARJETA' %}<span class="badge-pago pago-tarjeta">💳 Tarjeta</span>{% elif v.forma_pago == 'CHEQUE' %}<span class="badge-pago pago-cheque">🧾 Cheque</span>{% elif v.forma_pago == 'ECHEQ' %}<span class="badge-pago pago-echeq">📱 EcheQ</span>{% elif v.forma_pago == 'CUENTA_CORRIENTE' %}<span class="badge-pago pago-cuenta">📒 Cta.Cte</span>{% else %}<span class="badge-pago" style="background:#2a2a2a;color:#888">{{v.forma_pago}}</span>{% endif %}{% if v.descuento_porcentaje %}<span style="background:#4ade80;color:#000;border-radius:20px;padding:2px 6px;font-size:9px;margin-left:4px">-{{v.descuento_porcentaje}}%</span>{% endif %}</td>
           <td>{% if v.vendedor == 'HALCON' %}<span style="background:#FFD600;color:#000;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800">🦅 Halcon Equip.</span>{% elif v.vendedor == 'DIAZ' %}<span style="background:#60a5fa;color:#000;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800">🔧 Elect. Diaz</span>{% else %}<span style="color:#666;font-size:11px">—</span>{% endif %}</td>
           <td class="text-end"><b style="color:#fff">{{v.total|ars}}</b>{% if v.descuento_monto %}<br><small style="color:#888;text-decoration:line-through">{{v.total_original|ars}}</small>{% endif %}</td>
           <td><div class="d-flex gap-1"><button onclick="verDetalleVenta({{v.id}})" class="btn-ver">👁 Ver</button><button onclick="eliminarVenta({{v.id}}, '{{v.codigo}}', '{{v.total|ars}}')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:10px;font-weight:800">🗑 Borrar</button></div></td>
@@ -187,7 +189,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
         <input id="vd_colocacion" type="number" min="0" value="0" class="input-dark" style="border:2px solid #FFD600;background:#000;color:#FFD600;font-weight:900;font-size:16px" placeholder="Ej: 15000" oninput="renderCarritoDirecta()">
         <small style="color:#888;font-size:10px">Varía según trabajo. Dejar en 0 si no hay instalación. No se descuenta.</small>
       </div>
-      <div class="col-md-6"><label class="small text-secondary">Forma de Pago</label><select id="vd_pago" class="input-dark"><option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option></select></div>
+      <div class="col-md-6"><label class="small text-secondary">Forma de Pago</label><select id="vd_pago" class="input-dark"><option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CHEQUE">🧾 Cheque</option><option value="ECHEQ">📱 EcheQ</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option></select></div>
     </div>
     <div class="row g-2 mb-3">
       <div class="col-md-6"><label class="small" style="color:#FFD600;font-weight:800">👤 Vendedor *</label><select id="vd_vendedor" class="input-dark"><option value="HALCON">🦅 Halcon Equipamientos</option><option value="DIAZ">🔧 Electromecánica Diaz</option></select></div>
@@ -221,6 +223,10 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter,system-ui}.navbar{backgr
 </div>
 <script>
 function fmtARS(n){ n = parseFloat(n)||0; return '$ ' + n.toLocaleString('es-AR',{minimumFractionDigits:2}); }
+function etiquetaPago(p){
+  var m = {'EFECTIVO':'💵 Efectivo','TRANSFERENCIA':'🏦 Transferencia','TARJETA':'💳 Tarjeta','CHEQUE':'🧾 Cheque','ECHEQ':'📱 EcheQ','CUENTA_CORRIENTE':'📒 Cuenta Corriente'};
+  return m[p] || p || '';
+}
 function verDetalleVenta(id){
   try{
   let box = document.getElementById('datos-venta-'+id);
@@ -235,7 +241,7 @@ function verDetalleVenta(id){
   document.getElementById('det_codigo').textContent = box.dataset.codigo || '';
   document.getElementById('det_cliente').textContent = box.dataset.cliente || '';
   document.getElementById('det_fecha').textContent = box.dataset.fecha || '';
-  document.getElementById('det_pago').textContent = box.dataset.pago || '';
+  document.getElementById('det_pago').textContent = etiquetaPago(box.dataset.pago);
   document.getElementById('det_vendedor').textContent = box.dataset.vendedor || '—';
   let veh = (box.dataset.vehiculo||'').trim();
   document.getElementById('det_vehiculo').textContent = veh ? ('Vehículo: ' + veh) : '';

@@ -29,10 +29,10 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
     <a href="/productos/" class="bg-[#facc15] text-black font-bold px-5 py-2 rounded-full text-sm">Ir a Productos</a>
   </div>
 </nav>
-<div class="max-w- mx-auto p-4">
-  <div class="bg-[#151515] border border-[#262626] rounded- p-5">
+<div class="max-w-7xl mx-auto p-4">
+  <div class="bg-[#151515] border border-[#262626] rounded-2xl p-5">
     <h2 id="titulo_formulario" class="font-bold text-sm mb-4">Crear Presupuesto Rápido</h2>
-    <div id="banner_edicion" style="display:none" class="bg-[#facc15]/10 border border-[#facc15]/40 rounded- p-3 mb-4 text-sm text-[#facc15]">
+    <div id="banner_edicion" style="display:none" class="bg-[#facc15]/10 border border-[#facc15]/40 rounded-xl p-3 mb-4 text-sm text-[#facc15]">
       ✏️ Estás editando el presupuesto <b id="banner_codigo"></b>. Se mantiene el mismo código, la fecha original y los precios que ya tenía. Solo cambia lo que modifiques.
       <button onclick="cancelarEdicion()" class="ml-3 bg-[#222] border border-[#444] text-white px-3 py-1 rounded-full text-xs font-bold">Cancelar edición</button>
     </div>
@@ -42,46 +42,48 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
       <input id="telefono" placeholder="Tel / WhatsApp" class="bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm outline-none focus:border-[#facc15]">
       <select id="forma_pago" class="bg-[#0a0a0a] border border-[#2a2a2a] rounded-full px-4 py-3 text-sm outline-none">
         <option>💵 Efectivo</option>
-        <option>💳 Transferencia</option>
+        <option>🏦 Transferencia</option>
         <option>💳 Tarjeta</option>
+        <option>🧾 Cheque</option>
+        <option>📱 EcheQ</option>
       </select>
     </div>
     <div class="relative mb-4">
       <input id="buscador" autocomplete="off" placeholder="🔍 Buscar producto por código o nombre... ej: BAE-6, AMAROK, BATERIA" class="w-full bg-[#0a0a0a] border-2 border-[#2a2a2a] rounded-full px-5 py-3.5 text-sm outline-none focus:border-[#facc15] placeholder:text-zinc-600">
-      <div id="resultados" class="absolute z-20 w-full mt-2 bg-[#1a1a1a] border border-[#333] rounded- hidden max-h- overflow-auto"></div>
+      <div id="resultados" class="absolute z-20 w-full mt-2 bg-[#1a1a1a] border border-[#333] rounded-xl hidden max-h-80 overflow-auto"></div>
     </div>
-    <div id="carrito" class="border border-dashed border-[#2a2a2a] rounded- p-6 text-center mb-6">
+    <div id="carrito" class="border border-dashed border-[#2a2a2a] rounded-2xl p-6 text-center mb-6">
       <div class="text-sm text-zinc-400">Sin productos aún</div>
       <div class="text-xs text-zinc-600 mt-1">Buscá arriba y tocá para agregar</div>
     </div>
-    <div class="bg-[#0f0f0f] border border-[#262626] rounded- p-4 flex flex-col md:flex-row gap-4">
+    <div class="bg-[#0f0f0f] border border-[#262626] rounded-2xl p-4 flex flex-col md:flex-row gap-4">
       <div class="flex-1">
-        <label class="text- font-black text-[#facc15] tracking-widest flex items-center gap-2">🔧 MANO DE OBRA / INSTALACIÓN</label>
+        <label class="text-[11px] font-black text-[#facc15] tracking-widest flex items-center gap-2">🔧 MANO DE OBRA / INSTALACIÓN</label>
         <div class="flex items-center gap-2 mt-2">
           <span class="text-zinc-500">$</span>
           <input id="colocacion" type="number" value="0" class="flex-1 bg-black border-2 border-[#facc15] rounded-full px-5 py-3 text-sm font-black text-[#facc15] outline-none">
         </div>
-        <div class="text- text-zinc-500 mt-2">Este monto varía según el trabajo. Se suma al total y aparece en el PDF como "Mano de obra / Instalación".</div>
+        <div class="text-[11px] text-zinc-500 mt-2">Este monto varía según el trabajo. Se suma al total y aparece en el PDF como "Mano de obra / Instalación".</div>
       </div>
-      <div class="w-full md:w- bg-[#151515] rounded- p-4 text-sm">
+      <div class="w-full md:w-72 bg-[#151515] rounded-xl p-4 text-sm">
         <div class="flex justify-between text-zinc-400"><span>Subtotal productos</span><span id="subtotal">$ 0</span></div>
         <div class="flex justify-between text-zinc-400 mt-1"><span>+ Instalación</span><span id="instalacion_txt" class="text-[#facc15]">$ 0</span></div>
         <div class="flex justify-between font-black mt-3 pt-3 border-t border-[#222]"><span>Total Final</span><span id="total_final" class="text-[#facc15]">$ 0,00</span></div>
       </div>
     </div>
     <div class="flex justify-between items-center mt-6 pt-4 border-t border-[#222]">
-      <div class="text- text-zinc-500">📍 Ruta 89 Km. Quimili, SGO • 📠 2983512672 / 3843400199 • 📷 @halcon_equipamientos</div>
+      <div class="text-[11px] text-zinc-500">📍 Ruta 89 Km. Quimili, SGO • 📠 2983512672 / 3843400199 • 📷 @halcon_equipamientos</div>
       <button id="btn_guardar" onclick="crearPresupuesto()" class="bg-[#facc15] text-black font-black px-8 py-3 rounded-full text-sm hover:bg-yellow-300">Crear y Generar PDF</button>
     </div>
   </div>
-  <div class="bg-[#151515] border border-[#262626] rounded- p-5 mt-6">
+  <div class="bg-[#151515] border border-[#262626] rounded-2xl p-5 mt-6">
     <div class="flex justify-between items-center mb-4">
       <h3 class="font-bold text-sm">📄 Presupuestos - {{ count }} emitidos</h3>
-      <span class="text- text-zinc-500">Total acumulado: $ {{ total_acumulado|floatformat:0 }}</span>
+      <span class="text-[11px] text-zinc-500">Total acumulado: $ {{ total_acumulado|floatformat:0 }}</span>
     </div>
     <div class="overflow-auto">
-      <table class="w-full text-">
-        <thead class="text- text-zinc-500 uppercase border-b border-[#222]">
+      <table class="w-full text-xs">
+        <thead class="text-[11px] text-zinc-500 uppercase border-b border-[#222]">
           <tr><th class="text-left p-2">COD</th><th class="text-left p-2">CLIENTE</th><th class="text-left p-2">VEHICULO</th><th class="text-left p-2">FECHA</th><th class="text-right p-2">TOTAL</th><th class="text-center p-2">ESTADO</th><th class="text-right p-2">PDF</th><th class="text-center p-2">ACCIÓN</th></tr>
         </thead>
         <tbody class="divide-y divide-[#1e1e1e]">
@@ -92,9 +94,9 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
             <td class="p-2 text-zinc-500">{{ p.vehiculo }}</td>
             <td class="p-2 text-zinc-500">{{ p.creado|date:"d/m/Y" }}</td>
             <td class="p-2 text-right font-bold text-[#facc15]">${{ p.total|floatformat:0 }}</td>
-            <td class="p-2 text-center">{% if p.venta %}<span class="bg-[#22c55e]/20 text-[#4ade80] px-2 py-1 rounded-full text- font-bold">✅ {{ p.venta.codigo }}</span>{% else %}<span class="bg-[#222] text-zinc-400 px-2 py-1 rounded-full text-">Pendiente</span>{% endif %}</td>
-            <td class="p-2 text-right"><a href="/pdf/{{ p.codigo }}/" class="bg-white text-black px-3 py-1 rounded-full text- font-bold">PDF</a></td>
-            <td class="p-2 text-center whitespace-nowrap">{% if not p.venta %}<button onclick="editarPresupuesto('{{ p.codigo }}')" class="bg-[#facc15] text-black px-3 py-1 rounded-full text- font-bold">✏️ Editar</button> <button onclick="venderPresupuesto('{{ p.codigo }}')" class="bg-[#22c55e] text-black px-3 py-1 rounded-full text- font-bold">💰 Vender</button> <button onclick="eliminarPresupuesto('{{ p.codigo }}', '{{ p.cliente.nombre|escapejs }}')" class="bg-red-600 text-white px-3 py-1 rounded-full text- font-bold">🗑 Borrar</button>{% else %}<span class="text- text-[#4ade80]">{{ p.venta.forma_pago }}</span>{% endif %}</td>
+            <td class="p-2 text-center">{% if p.venta %}<span class="bg-[#22c55e]/20 text-[#4ade80] px-2 py-1 rounded-full text-[11px] font-bold">✅ {{ p.venta.codigo }}</span>{% else %}<span class="bg-[#222] text-zinc-400 px-2 py-1 rounded-full text-[11px]">Pendiente</span>{% endif %}</td>
+            <td class="p-2 text-right"><a href="/pdf/{{ p.codigo }}/" class="bg-white text-black px-3 py-1 rounded-full text-[11px] font-bold">PDF</a></td>
+            <td class="p-2 text-center whitespace-nowrap">{% if not p.venta %}<button onclick="editarPresupuesto('{{ p.codigo }}')" class="bg-[#facc15] text-black px-3 py-1 rounded-full text-[11px] font-bold">✏️ Editar</button> <button onclick="venderPresupuesto('{{ p.codigo }}')" class="bg-[#22c55e] text-black px-3 py-1 rounded-full text-[11px] font-bold">💰 Vender</button> <button onclick="eliminarPresupuesto('{{ p.codigo }}', '{{ p.cliente.nombre|escapejs }}')" class="bg-red-600 text-white px-3 py-1 rounded-full text-[11px] font-bold">🗑 Borrar</button>{% else %}<span class="text-[11px] text-[#4ade80]">{% if p.venta.forma_pago == 'EFECTIVO' %}💵 Efectivo{% elif p.venta.forma_pago == 'TRANSFERENCIA' %}🏦 Transferencia{% elif p.venta.forma_pago == 'TARJETA' %}💳 Tarjeta{% elif p.venta.forma_pago == 'CHEQUE' %}🧾 Cheque{% elif p.venta.forma_pago == 'ECHEQ' %}📱 EcheQ{% elif p.venta.forma_pago == 'CUENTA_CORRIENTE' %}📒 Cta.Cte{% else %}{{ p.venta.forma_pago }}{% endif %}</span>{% endif %}</td>
           </tr>
           {% empty %}
           <tr><td colspan="8" class="p-8 text-center text-zinc-500">Aún no hay presupuestos.</td></tr>
@@ -115,7 +117,7 @@ body{background:#0a0a0a;color:#e5e5e5;font-family:Inter,system-ui}
     </select>
     <label style="color:#888;font-size:12px;display:block;margin-top:12px">Forma de pago</label>
     <select id="vender_pres_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
-      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
+      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CHEQUE">🧾 Cheque</option><option value="ECHEQ">📱 EcheQ</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
     </select>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button onclick="document.getElementById('modalVenderPres').style.display='none'" style="flex:1;background:#222;color:#fff;border:none;border-radius:10px;padding:10px">Cancelar</button>

@@ -14,6 +14,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 .table-detalle tbody td{font-size:12px;padding:10px 8px;border-bottom:1px solid #1e1e1e;vertical-align:middle}
 .badge-pago{border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;border:1px solid}
 .pago-efectivo{background:rgba(74,222,128,0.15);color:#4ade80;border-color:rgba(74,222,128,0.3)}
+.pago-cheque{background:rgba(251,146,60,0.15);color:#fb923c;border-color:rgba(251,146,60,0.3)}
+.pago-echeq{background:rgba(45,212,191,0.15);color:#2dd4bf;border-color:rgba(45,212,191,0.3)}
 .badge-fiado-vieja{background:rgba(250,204,21,0.15);color:#facc15;border-color:rgba(250,204,21,0.3)}
 .badge-fiado-venta{background:rgba(96,165,250,0.15);color:#60a5fa;border-color:rgba(96,165,250,0.3)}
 .badge-ok{background:rgba(74,222,128,0.15);color:#4ade80;border-color:rgba(74,222,128,0.3)}
@@ -78,7 +80,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
             {% endif %}
             <button onclick="verDetalle({{c.id}})" style="font-size:10px;background:#2a2a2a;color:#fff;border:1px solid #333;border-radius:10px;padding:4px 10px;font-weight:700">Ver pagos</button>
             {% if not c.venta %}
-            <button onclick="eliminarFiado({{c.id}}, '{{c.cliente.nombre|escapejs}}', {{c.monto_total}}, {{c.pagado}})" style="font-size:10px;background:#ff4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:700">🗑️ Eliminar</button>
+            <button onclick="eliminarFiado({{c.id}}, '{{c.cliente.nombre|escapejs}}', {{c.monto_total}}, {{c.pagado}})" style="font-size:10px;background:#ff4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:700">🗑 Eliminar</button>
             {% endif %}
           </td>
         </tr>
@@ -103,7 +105,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
     <button onclick="pagarTodo()" style="margin-top:8px;background:#2a2a2a;color:#fff;border:1px solid #333;border-radius:10px;padding:4px 10px;font-size:11px">Pagar todo lo que debe</button>
     <label style="color:#888;font-size:12px;display:block;margin-top:12px">Forma de pago</label>
     <select id="pago_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
-      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="MERCADOPAGO">MercadoPago</option>
+      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CHEQUE">🧾 Cheque</option><option value="ECHEQ">📱 EcheQ</option><option value="MERCADOPAGO">📲 MercadoPago</option>
     </select>
     <label style="color:#888;font-size:12px;display:block;margin-top:12px">Nota (opcional)</label>
     <input id="pago_nota" placeholder="Ej: Pago en efectivo en local" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
@@ -153,6 +155,10 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 <script>
 let saldoActual = 0;
 function fmtARS(n){ return '$' + Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0, maximumFractionDigits:0}); }
+function etiquetaPago(p){
+  var m = {'EFECTIVO':'💵 Efectivo','TRANSFERENCIA':'🏦 Transferencia','TARJETA':'💳 Tarjeta','CHEQUE':'🧾 Cheque','ECHEQ':'📱 EcheQ','CUENTA_CORRIENTE':'📒 Cuenta Corriente','MERCADOPAGO':'📲 MercadoPago'};
+  return m[p] || p || '';
+}
 function getCookie(name){ let v = null; if(document.cookie){ document.cookie.split(';').forEach(c => { c = c.trim(); if(c.startsWith(name + '=')) v = decodeURIComponent(c.slice(name.length + 1)); }); } return v; }
 function abrirPago(id, nombre, saldo){
   saldoActual = saldo;
@@ -204,7 +210,7 @@ async function verDetalle(id){
   const box = document.getElementById('det_pagos');
   if(!d.pagos.length){ box.innerHTML = '<p class="text-secondary small">Todavía no tiene pagos.</p>'; }
   else{
-    box.innerHTML = '<b class="small">Pagos:</b>' + d.pagos.map(p => `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #1e1e1e;font-size:12px"><span style="color:#888">${p.fecha} - ${p.forma_pago}${p.nota ? ' - ' + p.nota : ''}</span><b>${fmtARS(p.monto)}</b></div>`).join('');
+    box.innerHTML = '<b class="small">Pagos:</b>' + d.pagos.map(p => `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #1e1e1e;font-size:12px"><span style="color:#888">${p.fecha} - ${etiquetaPago(p.forma_pago)}${p.nota ? ' - ' + p.nota : ''}</span><b>${fmtARS(p.monto)}</b></div>`).join('');
   }
   document.getElementById('modalDetalle').style.display = 'flex';
 }

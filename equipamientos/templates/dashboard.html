@@ -17,6 +17,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
 .pago-transferencia{background:rgba(96,165,250,0.15);color:#60a5fa;border-color:rgba(96,165,250,0.3)}
 .pago-tarjeta{background:rgba(250,204,21,0.15);color:#facc15;border-color:rgba(250,204,21,0.3)}
 .pago-cuenta{background:rgba(167,139,250,0.15);color:#a78bfa;border-color:rgba(167,139,250,0.3)}
+.pago-cheque{background:rgba(251,146,60,0.15);color:#fb923c;border-color:rgba(251,146,60,0.3)}
+.pago-echeq{background:rgba(45,212,191,0.15);color:#2dd4bf;border-color:rgba(45,212,191,0.3)}
 .caja-card{background:linear-gradient(135deg,#0f2318 0%,#122a1d 100%);border:1px solid #1e4d33;border-radius:18px;padding:20px}
 .btn-caja-gasto{background:#ef4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-size:11px;font-weight:800}
 .btn-caja-ingreso{background:#22c55e;color:#000;border:none;border-radius:10px;padding:4px 10px;font-size:11px;font-weight:800}
@@ -103,6 +105,8 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
                 {% if v.forma_pago == 'EFECTIVO' %}<span class="badge-pago pago-efectivo">💵 Efectivo</span>
                 {% elif v.forma_pago == 'TRANSFERENCIA' %}<span class="badge-pago pago-transferencia">🏦 Transferencia</span>
                 {% elif v.forma_pago == 'TARJETA' %}<span class="badge-pago pago-tarjeta">💳 Tarjeta</span>
+                {% elif v.forma_pago == 'CHEQUE' %}<span class="badge-pago pago-cheque">🧾 Cheque</span>
+                {% elif v.forma_pago == 'ECHEQ' %}<span class="badge-pago pago-echeq">📱 EcheQ</span>
                 {% elif v.forma_pago == 'CUENTA_CORRIENTE' %}<span class="badge-pago pago-cuenta">📒 Cta.Cte</span>
                 {% else %}<span class="badge-pago" style="background:#2a2a2a;color:#888">{{v.forma_pago}}</span>{% endif %}
               </td>
@@ -121,7 +125,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
   <div class="col-md-3">
     <div class="kpi-green" style="height:420px;display:flex;flex-direction:column">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <small class="fw-bold">⚠ STOCK BAJO</small>
+        <small class="fw-bold">⚠️ STOCK BAJO</small>
         <span style="background:#4ade80;color:#000;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:800">{{stock_bajo|length}} productos</span>
       </div>
       <div style="flex:1;overflow:auto;padding-right:4px">
@@ -177,7 +181,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
     <input id="caja_concepto" placeholder="Concepto: Ej: Combustible, Alquiler, Flete..." style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:12px">
     <input id="caja_monto" type="number" placeholder="Monto $" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:10px">
     <select id="caja_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:10px">
-      <option value="EFECTIVO">Efectivo</option><option value="TRANSFERENCIA">Transferencia</option><option value="TARJETA">Tarjeta</option><option value="CUENTA_CORRIENTE">Cuenta Corriente</option>
+      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CHEQUE">🧾 Cheque</option><option value="ECHEQ">📱 EcheQ</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
     </select>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button onclick="document.getElementById('modalCaja').style.display='none'" style="flex:1;background:#222;color:#fff;border:none;border-radius:10px;padding:10px">Cancelar</button>
@@ -201,7 +205,7 @@ body{background:#0f0f0f;color:#e0e0e0;font-family:Inter}.navbar{background:#1616
     </select>
     <label style="color:#888;font-size:12px;display:block;margin-top:12px">Forma de pago</label>
     <select id="vender_forma" style="width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:6px">
-      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
+      <option value="EFECTIVO">💵 Efectivo</option><option value="TRANSFERENCIA">🏦 Transferencia</option><option value="TARJETA">💳 Tarjeta</option><option value="CHEQUE">🧾 Cheque</option><option value="ECHEQ">📱 EcheQ</option><option value="CUENTA_CORRIENTE">📒 Cuenta Corriente</option>
     </select>
     <label style="color:#FFD600;font-size:12px;display:block;margin-top:14px;font-weight:700">🏷 Descuento solo sobre productos (%)</label>
     <input id="vender_descuento" type="number" min="0" max="100" step="0.01" value="0" placeholder="Ej: 10" oninput="actualizarTotalDescuento()" style="width:100%;background:#111;border:1px solid #FFD600;color:#FFD600;border-radius:10px;padding:10px;margin-top:6px;font-weight:700">
